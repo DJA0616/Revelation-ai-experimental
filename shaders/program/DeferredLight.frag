@@ -56,8 +56,9 @@ uniform sampler2D cloudOriginTex;
 #include "/lib/lighting/Common.glsl"
 #include "/lib/lighting/shadow/Render.glsl"
 
-#if AO_ENABLED > 0
+#if AO_ENABLED == 1
 	#include "/lib/lighting/SSAO.glsl"
+#elif AO_ENABLED == 2
 	#include "/lib/lighting/GTAO.glsl"
 #endif
 
