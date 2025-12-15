@@ -13,7 +13,7 @@
 --------------------------------------------------------------------------------
 */
 
-#if defined LENS_GLARE || defined LENS_FLARE
+#if defined LENS_GLARE || defined LENS_FLARE || defined LENS_HALO
 
 #include "/lib/atmosphere/Common.glsl"
 
@@ -93,6 +93,28 @@ vec3 LensFlare_Ring(vec2 uv, vec2 pos, float dist, float chromaOffset, float blu
 	return vec3(r, g, b);
 }
 
+vec3 LensFlare_Halo(vec2 coord, vec2 lightPos, float chromaOffset) {
+	// Distance from light source
+	float dist = length(coord - lightPos);
+	
+	// Create circular gradient that fades with distance
+	float radius = 0.3;
+	float haloIntensity = smoothstep(radius, 0.0, dist);
+	haloIntensity = pow(haloIntensity, 2.0);
+	
+	// Add chromatic aberration for rainbow effect
+	vec2 dir = normalize(coord - lightPos);
+	float distR = length(coord - lightPos - dir * chromaOffset * 0.02);
+	float distG = dist;
+	float distB = length(coord - lightPos + dir * chromaOffset * 0.02);
+	
+	float r = smoothstep(radius, 0.0, distR);
+	float g = smoothstep(radius, 0.0, distG);
+	float b = smoothstep(radius, 0.0, distB);
+	
+	return vec3(r, g, b) * pow(vec3(r, g, b), vec3(2.0)) * 0.5;
+}
+
 vec3 CalculateLensFlare(vec2 screenCoord) {
 	vec3 lensFlare = vec3(0.0);
 
@@ -132,6 +154,13 @@ vec3 CalculateLensFlare(vec2 screenCoord) {
 		vec3 glareColor = vec3(glare * LENS_GLARE_BRIGHTNESS);
 		glareColor = AdjustSaturation(glareColor, LENS_GLARE_SATURATION);
 		lensFlare += glareColor * lightOcclusion; // Apply occlusion to glare only
+	#endif
+
+	#ifdef LENS_HALO
+		vec3 halo = LensFlare_Halo(coord, lightPos, LENS_HALO_RAINBOW * 2.0);
+		halo *= LENS_HALO_BRIGHTNESS;
+		halo = AdjustSaturation(halo, LENS_HALO_SATURATION);
+		lensFlare += halo * lightOcclusion;
 	#endif
 
 	#ifdef LENS_FLARE

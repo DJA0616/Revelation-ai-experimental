@@ -353,6 +353,10 @@ option.LENS_FLARE_RAINBOW=Lens Flare Rainbow Effect
 option.LENS_GLARE=Lens Glare
 option.LENS_GLARE_BRIGHTNESS=Lens Glare Brightness
 option.LENS_GLARE_SATURATION=Lens Glare Saturation
+option.LENS_HALO=Rainbow Halo
+option.LENS_HALO_BRIGHTNESS=Halo Brightness
+option.LENS_HALO_SATURATION=Halo Saturation
+option.LENS_HALO_RAINBOW=Halo Rainbow Effect
 
 option.EXPOSURE_MODE=Exposure Mode
 value.EXPOSURE_MODE.MANUAL=Manual

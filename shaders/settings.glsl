@@ -258,6 +258,11 @@ const ivec2 skyMapRes = ivec2(256, 256);
 	#define LENS_GLARE // Enables lens glare effect
 	#define LENS_GLARE_BRIGHTNESS 0.25 // Brightness of the lens glare. [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0 4.0 5.0]
 	#define LENS_GLARE_SATURATION 0.8 // Color saturation of the lens glare. [0.0 0.2 0.4 0.6 0.8 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0]
+	
+	#define LENS_HALO // Enables rainbow halo around sun/moon
+	#define LENS_HALO_BRIGHTNESS 0.4 // Brightness of the lens halo. [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0 4.0 5.0]
+	#define LENS_HALO_SATURATION 1.5 // Color saturation of the lens halo. [0.0 0.2 0.4 0.6 0.8 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0]
+	#define LENS_HALO_RAINBOW 2.0 // Rainbow/chromatic effect intensity for halo. [0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 5.0]
 
 /* Exposure */
 	#define MANUAL 0
