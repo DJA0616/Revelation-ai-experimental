@@ -16,12 +16,20 @@
 
 			// Compute normal-based weight first and skip cheap when negligible
 			float normalDot = saturate(dot(OctDecodeSnorm(prevData.xy), worldNormal));
-			float normalWeight = pow32(normalDot);
+			// Edge-aware normal gate: suppress neighbors with misaligned normals
+			float normalGate = saturate((normalDot - 0.25) * 2.0); // starts fading below ~0.75 cos
+			float normalWeight = pow32(normalDot) * normalGate;
 			if (normalWeight < 1e-4) continue;
 
 			// Only compute depth-based falloff for candidates that pass normal test
 			float depthDiff = distance(prevData.z, viewDistance);
+			// Edge-aware clamp: reject large discontinuities to reduce halos
+			float depthGate = depthDiff * (-sigmaZ);
+			if (depthGate > 8.0) continue;
+
 			float depthWeight = exp2(depthDiff * sigmaZ);
+			// Soft rolloff near the gate to avoid ringing
+			depthWeight *= saturate(1.0 - depthGate * 0.125);
 
 			float weight = normalWeight * depthWeight;
 			if (weight < EPS) continue;
