@@ -253,14 +253,16 @@ vec4 CalculateSSILVB(in vec2 fragCoord, in vec3 viewPos, in vec3 worldNormal, in
                 if (sampleOccludedBit > 0u) {
                     vec3 sampleNormal = mat3(gbufferModelView) * FetchSurfaceNormal(sampleTexel);
 
-                    vec3 sampleRadiance = texelFetch(colortex4, sampleTexel >> 1, 0).rgb;
-                    
-                    // Boost emissive contribution with normal weighting for better quality
+                    // Bilinear radiance tap from half-res buffer for smoother GI
+                    vec3 sampleRadiance = textureLod(colortex4, sampleUV * 0.5, 0.0).rgb;
+
+                    // Directional and distance weighting to reduce leaking and improve quality
                     float normalWeight = fastSqrtNR0(saturate(-dot(sampleNormal, sampleDirFront)));
-                    
-                    irradiance.rgb += float(bitCount(sampleOccludedBit)) *
-                        normalWeight * SSILVB_EMISSIVE_BOOST *
-                        sampleRadiance;
+                    float alignment = saturate(dot(sampleNormal, viewNormal) * 0.5 + 0.5);
+                    float distFalloff = exp2(-length(sampleDiff) * 0.02);
+
+                    float weight = float(bitCount(sampleOccludedBit)) * normalWeight * alignment * distFalloff * SSILVB_EMISSIVE_BOOST;
+                    irradiance.rgb += weight * sampleRadiance;
 
                     bitMask |= sBitMask;
                 }
