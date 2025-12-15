@@ -26,32 +26,39 @@ vec3 AdjustSaturation(vec3 color, float saturation) {
 	return mix(vec3(luma), color, saturation);
 }
 
-// Check if sun is occluded by geometry (smooth gradient-based occlusion)
+// Check if sun is occluded by geometry (multi-sample within sun disc)
 float GetSunOcclusionWithRadius(vec2 lightScreenPos, float radius) {
 	// Only sample if within valid screen bounds (with margin)
 	if (clamp(lightScreenPos, vec2(-0.2), vec2(1.2)) != lightScreenPos) return 1.0; // Assume visible if far off-screen
 	
-	// Sample depth at center - weight this heavily as it's the sun's actual position
-	float centerDepth = texture(depthtex1, clamp(lightScreenPos, vec2(0.0), vec2(1.0))).x;
-	float centerOcclusion = smoothstep(0.95, 0.999, centerDepth);
+	// Calculate the angular radius of the sun/moon disc
+	// Sun's angular diameter is ~0.53 degrees, radius ~0.0046 radians
+	float fovFactor = gbufferProjection[1][1]; // Larger = narrower FOV
+	float sunAngularRadius = 0.004 / fovFactor; // Scale with FOV
 	
-	// If center is clearly occluded or visible, return early for performance
-	if (centerDepth < 0.9) return 0.0; // Definitely occluded
-	if (centerDepth > 0.9999) return 1.0; // Definitely visible
+	int sampleCount = int(LENS_OCCLUSION_QUALITY);
+	float visibleSamples = 0.0;
 	
-	// Sample 4 cardinal points for edge detection (reduced from 8 for tighter detection)
-	float occlusion = centerOcclusion * 3.0; // Weight center 3x more
+	// Sample center first
+	vec2 centerPos = clamp(lightScreenPos, vec2(0.0), vec2(1.0));
+	float centerDepth = texture(depthtex1, centerPos).x;
+	if (centerDepth > 0.998) visibleSamples += 1.0;
 	
-	for (int i = 0; i < 4; i++) {
-		float angle = float(i) * (PI * 0.5); // 90 degree increments
-		vec2 offset = vec2(cos(angle), sin(angle)) * radius;
+	// Distribute samples in a spiral pattern within the sun's disc
+	float goldenAngle = 2.399963; // Golden angle in radians for even distribution
+	for (int i = 1; i < sampleCount; i++) {
+		float r = sqrt(float(i) / float(sampleCount)); // Sqrt for even area distribution
+		float theta = float(i) * goldenAngle;
+		
+		vec2 offset = vec2(cos(theta), sin(theta)) * r * sunAngularRadius;
 		vec2 samplePos = clamp(lightScreenPos + offset, vec2(0.0), vec2(1.0));
+		
 		float depth = texture(depthtex1, samplePos).x;
-		occlusion += smoothstep(0.95, 0.999, depth);
+		if (depth > 0.998) visibleSamples += 1.0;
 	}
 	
-	// Average: 3x center weight + 4 samples = divide by 7
-	return occlusion / 7.0;
+	// Return the ratio of visible samples (smooth area approximation)
+	return visibleSamples / float(sampleCount);
 }
 
 vec2 GetDistortionOffset(vec2 uv, vec2 pxoffset) {
