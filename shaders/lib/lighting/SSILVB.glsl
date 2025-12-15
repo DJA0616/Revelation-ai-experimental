@@ -251,11 +251,16 @@ vec4 CalculateSSILVB(in vec2 fragCoord, in vec3 viewPos, in vec3 worldNormal, in
                 uint sampleOccludedBit = sBitMask & ~bitMask;
 
                 if (sampleOccludedBit > 0u) {
-                    // vec3 sampleNormal = mat3(gbufferModelView) * FetchSurfaceNormal(sampleTexel);
+                    vec3 sampleNormal = mat3(gbufferModelView) * FetchSurfaceNormal(sampleTexel);
 
                     vec3 sampleRadiance = texelFetch(colortex4, sampleTexel >> 1, 0).rgb;
+                    
+                    // Boost emissive contribution with normal weighting for better quality
+                    float normalWeight = fastSqrtNR0(saturate(-dot(sampleNormal, sampleDirFront)));
+                    float emissiveBoost = 1.5; // Increase brightness of emissive light
+                    
                     irradiance.rgb += float(bitCount(sampleOccludedBit)) *
-                        // fastSqrtNR0(saturate(-dot(sampleNormal, sampleDirFront))) *
+                        normalWeight * emissiveBoost *
                         sampleRadiance;
 
                     bitMask |= sBitMask;
@@ -266,7 +271,9 @@ vec4 CalculateSSILVB(in vec2 fragCoord, in vec3 viewPos, in vec3 worldNormal, in
         irradiance.a += float(bitCount(bitMask));
     }
 
-    irradiance *= rSliceCount / float(sectorCount);
+    // Improved normalization that preserves more light energy
+    float normalizationFactor = rSliceCount / (float(sectorCount) * 0.6); // Reduced divisor for brighter output
+    irradiance *= normalizationFactor;
     irradiance = vec4(irradiance.rgb, saturate(1.0 - irradiance.a));
 
     vec3 skyIrradiance = ConvolvedReconstructSH3(global.light.skySH, worldNormal);
