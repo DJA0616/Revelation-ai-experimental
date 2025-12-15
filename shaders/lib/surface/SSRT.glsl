@@ -19,9 +19,9 @@ bool ScreenSpaceRaytrace(in vec3 viewPos, in vec3 viewDir, in float dither, in u
     rayDir.xy *= viewSize;
     origin.xy *= viewSize;
 
-    float rSteps = 1.0 / float(steps);
+    float rSteps = rcp(float(steps));
     vec3 rayStep = rayDir * rSteps;
-    float invDirZ = 1.0 / abs(rayDir.z);
+    float invDirZ = rcp(abs(rayDir.z));
 
     #if defined DISTANT_HORIZONS
         float screenDepthSky = ViewToScreenDepth(ScreenToViewDepthDH(1.0));
@@ -32,10 +32,14 @@ bool ScreenSpaceRaytrace(in vec3 viewPos, in vec3 viewDir, in float dither, in u
 	bool hit = false;
 
     float t = dither * minOf((step(0.0, rayDir) - screenPos) / rayDir) * rSteps;
+    vec2 viewSizeMinus1 = viewSize - 1.0;
+    float rSteps05 = rSteps * 0.05;
+    float rSteps125 = rSteps * 1.25;
+    
     for (uint i = 0u; i < steps; ++i) {
         vec3 rayPos = origin + rayDir * t;
 
-        if (clamp(rayPos.xy, vec2(0.0), viewSize - 1.0) != rayPos.xy) break;
+        if (clamp(rayPos.xy, vec2(0.0), viewSizeMinus1) != rayPos.xy) break;
         if (rayPos.z >= screenDepthSky) {
         #ifdef SSRT_SKY_TRACING
             screenPos = rayPos;
@@ -49,11 +53,13 @@ bool ScreenSpaceRaytrace(in vec3 viewPos, in vec3 viewDir, in float dither, in u
             if (sampleDepth > 1.0 - EPS) sampleDepth = ViewToScreenDepth(ScreenToViewDepthDH(loadDepth1DH(ivec2(rayPos.xy))));
         #endif
 
+        float depthDiff = abs(sampleDepth - rayPos.z);
+        
 		if (rayPos.z > sampleDepth) {
             float sampleViewZ = ScreenToViewDepth(sampleDepth);
             float stepViewZ = ScreenToViewDepth(rayPos.z);
 
-            if (distance(sampleViewZ, stepViewZ) > 0.1 * stepViewZ) {
+            if (abs(sampleViewZ - stepViewZ) > 0.1 * stepViewZ) {
                 screenPos = rayPos;
                 hit = true;
                 break;
@@ -61,7 +67,7 @@ bool ScreenSpaceRaytrace(in vec3 viewPos, in vec3 viewDir, in float dither, in u
 
             t += rSteps;
         } else {
-            t += clamp(distance(sampleDepth, rayPos.z) * invDirZ, rSteps * 0.05, rSteps * 1.25);
+            t += clamp(depthDiff * invDirZ, rSteps05, rSteps125);
         }
     }
 

@@ -64,34 +64,39 @@ vec3 CalculateSSPT(in vec3 screenPos, in vec3 viewPos, in vec3 worldNormal, in v
 
     for (uint spp = 0u; spp < SSPT_SPP; ++spp) {
 		// Initialize tracing data.
-		// TracingData target = TracingData(screenPos, vec3(0.0), viewNormal, vec3(1.0));
+		vec3 rayPos = screenPos;
+		vec3 currentViewPos = viewPos;
+		vec3 currentViewNormal = viewNormal;
+		vec3 currentWorldNormal = worldNormal;
+		vec3 throughput = vec3(1.0);
 
-		// for (uint bounce = 1u; bounce <= SSPT_BOUNCES; ++bounce) {
-			vec3 rayDir = SampleCosineHemisphere(viewNormal, nextVec2(noiseGenerator));
+		for (uint bounce = 1u; bounce <= SSPT_BOUNCES; ++bounce) {
+			// Russian roulette - early termination
+			if (bounce >= SSPT_RR_MIN_BOUNCES) {
+				float maxThroughput = max(throughput.r, max(throughput.g, throughput.b));
+				float probability = max(0.05, min(0.95, maxThroughput));
+				if (nextFloat(noiseGenerator) >= probability) break;
+				throughput *= rcp(probability);
+			}
+
+			vec3 rayDir = SampleCosineHemisphere(currentViewNormal, nextVec2(noiseGenerator));
 
 			float dither = nextFloat(noiseGenerator);
-			vec3 hitPos = SampleRaytrace(viewPos + viewNormal * 1e-2, rayDir, dither, screenPos);
+			vec3 hitPos = SampleRaytrace(currentViewPos + currentViewNormal * 1e-2, rayDir, dither, rayPos);
 
 			if (hitPos.z < screenDepthMax) {
 				vec3 sampleRadiance = texelFetch(colortex4, ivec2(hitPos.xy) >> 1, 0).rgb;
-				sum += sampleRadiance;
+				sum += sampleRadiance * throughput;
+				break; // Can't continue without reading hit surface data
 			} else if (dot(lightmap, vec2(1.0)) > EPS) {
-				// vec3 rayDirWorld = mat3(gbufferModelViewInverse) * rayDir;
-				// vec3 skyRadiance = texture(skyMapTex, ProjectSky(rayDirWorld)).rgb;
-
-				float occulusion = saturate(dot(viewNormal, rayDir));
-				vec3 skyRadiance = ConvolvedReconstructSH3(global.light.skySH, worldNormal);
-				sum += skyRadiance * lightmap.y * occulusion;
-				// break;
+				float occlusion = saturate(dot(currentViewNormal, rayDir));
+				vec3 skyRadiance = ConvolvedReconstructSH3(global.light.skySH, currentWorldNormal);
+				sum += skyRadiance * lightmap.y * occlusion * throughput;
+				break;
+			} else {
+				break; // Miss with no skylight contribution
 			}
-
-            // Russian roulette
-			// if (bounce >= SSPT_RR_MIN_BOUNCES) {
-			// 	float probability = saturate(luminance(target.contribution));
-			// 	if (probability < dither) break;
-			// 	target.contribution *= rcp(probability);
-			// }
-		// }
+		}
 	}
 
 	return sum * rcp(float(SSPT_SPP));
