@@ -37,6 +37,16 @@ float BlockerSearch(in vec3 shadowScreenPos, in float dither, in float searchSca
 
 	vec2 searchRadius = searchScale * diagonal2(shadowProjection);
 
+	// Quick gather: if nearby 2x2 block contains no blockers, skip detailed search
+	{
+		vec4 gatherDepth = textureGather(shadowtex0, shadowScreenPos.xy);
+		float minGather = min(min(gatherDepth.x, gatherDepth.y), min(gatherDepth.z, gatherDepth.w));
+		if (minGather > shadowScreenPos.z) {
+			// no blocker nearby
+			return 0.02;
+		}
+	}
+
 	for (uint i = 0u; i < PCSS_SEARCH_SAMPLES; ++i) {
 		vec2 sampleCoord = shadowScreenPos.xy + sampleVogelDisk(i, PCSS_SEARCH_SAMPLES, dither) * searchRadius;
 
@@ -45,6 +55,11 @@ float BlockerSearch(in vec3 shadowScreenPos, in float dither, in float searchSca
 
 		blockerDepth += sampleDepth * weight;
 		sumWeight += weight;
+	}
+
+	if (sumWeight <= 0.0) {
+		// no blockers found
+		return 0.02;
 	}
 
 	blockerDepth /= sumWeight;
@@ -78,12 +93,17 @@ vec3 PercentageCloserFilter(in vec3 shadowScreenPos, in vec3 worldPos, in float 
 
 	vec2 penumbraRadius = blockerDepth * diagonal2(shadowProjection);
 
+	// Adaptive filter sample count based on penumbra size (in texels)
+	float penumbraSizeTex = length(penumbraRadius) * realShadowMapRes;
+	float filterScale = clamp(penumbraSizeTex / 8.0, 0.25, 1.0);
+	uint filterSamples = max(1u, uint(float(PCSS_FILTER_SAMPLES) * filterScale));
+
 	vec3 result = vec3(0.0);
 	vec2 waterData = vec2(0.0);
     // float sssDepth = 0.0;
 
-	for (uint i = 0u; i < PCSS_FILTER_SAMPLES; ++i) {
-		vec2 offset = sampleVogelDisk(i, PCSS_FILTER_SAMPLES, dither) * penumbraRadius;
+	for (uint i = 0u; i < filterSamples; ++i) {
+		vec2 offset = sampleVogelDisk(i, filterSamples, dither) * penumbraRadius;
 		vec2 sampleCoord = shadowScreenPos.xy + offset;
 
 		float sampleDepth1 = textureLod(shadowtex1, vec3(sampleCoord, shadowScreenPos.z), 0).x;
@@ -147,7 +167,10 @@ float ScreenSpaceShadow(in vec3 rayPos, in vec3 viewPos, in float dither, in flo
 	rayDir *= minOf((step(0.0, rayDir) - rayPos) / rayDir);
 	rayDir *= inversesqrt(sdot(rayDir.xy));
 
-	vec3 rayStep = rayDir * (0.05 / float(SCREEN_SPACE_SHADOWS_SAMPLES));
+	// Adaptive sample count for screen-space shadows based on view distance
+	float viewFactor = clamp(1.0 - length(viewPos) / shadowDistance, 0.2, 1.0);
+	uint ssSamples = max(1u, uint(float(max(1, SCREEN_SPACE_SHADOWS_SAMPLES)) * viewFactor));
+	vec3 rayStep = rayDir * (0.05 / float(ssSamples));
 	rayPos += (dither + 0.5) * rayStep;
 
 	float viewDist = length(viewPos);
@@ -156,7 +179,7 @@ float ScreenSpaceShadow(in vec3 rayPos, in vec3 viewPos, in float dither, in flo
 
 	float result = 1.0;
 
-	for (uint i = 0u; i < SCREEN_SPACE_SHADOWS_SAMPLES; ++i, rayPos += rayStep) {
+	for (uint i = 0u; i < ssSamples; ++i, rayPos += rayStep) {
 		if (saturate(rayPos.xy) != rayPos.xy || result < 1e-2) break;
 
 		ivec2 sampleTexel = uvToTexel(rayPos.xy);
