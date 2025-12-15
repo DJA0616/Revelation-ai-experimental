@@ -56,10 +56,15 @@ uniform usampler2D colortex11; // Volumetric Fog, linear depth
 #include "/lib/surface/BRDF.glsl"
 #include "/lib/surface/SSRT.glsl"
 
+vec3 SafeNormalize(vec3 v, vec3 fallback) {
+	float len2 = dot(v, v);
+	return len2 > 1e-6 ? v * inversesqrt(len2) : fallback;
+}
+
 vec3 RefractWithTIR(in vec3 viewDir, in vec3 viewNormal, in float ior) {
-	// Ensure normalized inputs
-	vec3 nIn = normalize(viewNormal);
-	vec3 v = normalize(viewDir);
+	// Ensure normalized inputs and avoid NaN from zero length vectors
+	vec3 nIn = SafeNormalize(viewNormal, viewNormal);
+	vec3 v = SafeNormalize(viewDir, viewDir);
 
 	// Determine if we are inside the medium; flip normal and eta accordingly
 	float cosVN = dot(v, nIn);
@@ -78,16 +83,14 @@ vec3 RefractWithTIR(in vec3 viewDir, in vec3 viewNormal, in float ior) {
 }
 
 vec2 CalculateRefractedCoord(ivec2 texelPos, in vec3 viewPos, in vec3 screenPos, in bool waterMask) {
-	vec3 viewNormal = normalize(mat3(gbufferModelView) * FetchSurfaceNormal(texelPos));
+	vec3 viewNormal = SafeNormalize(mat3(gbufferModelView) * FetchSurfaceNormal(texelPos), vec3(0.0, 0.0, 1.0));
 	float viewLengthInv = inversesqrt(sdot(viewPos));
 	vec3 viewDir = viewPos * viewLengthInv;
 
 	vec3 refractedDir;
 	if (waterMask) {
-		vec3 viewGeometryNormal = normalize(mat3(gbufferModelView) * FetchGeometryNormal(texelPos));
-		vec3 waveNormal = normalize(viewNormal - viewGeometryNormal);
-		// Fallback if normalization produced NaN/Inf (degenerate normals)
-		if (any(isnan(waveNormal)) || any(isinf(waveNormal))) waveNormal = viewNormal;
+		vec3 viewGeometryNormal = SafeNormalize(mat3(gbufferModelView) * FetchGeometryNormal(texelPos), viewNormal);
+		vec3 waveNormal = SafeNormalize(viewNormal - viewGeometryNormal, viewNormal);
 		refractedDir = RefractWithTIR(viewDir, waveNormal, WATER_IOR);
 	} else {
 		refractedDir = RefractWithTIR(viewDir, viewNormal, GLASS_IOR);
