@@ -257,10 +257,9 @@ vec4 CalculateSSILVB(in vec2 fragCoord, in vec3 viewPos, in vec3 worldNormal, in
                     
                     // Boost emissive contribution with normal weighting for better quality
                     float normalWeight = fastSqrtNR0(saturate(-dot(sampleNormal, sampleDirFront)));
-                    float emissiveBoost = 1.5; // Increase brightness of emissive light
                     
                     irradiance.rgb += float(bitCount(sampleOccludedBit)) *
-                        normalWeight * emissiveBoost *
+                        normalWeight * SSILVB_EMISSIVE_BOOST *
                         sampleRadiance;
 
                     bitMask |= sBitMask;
