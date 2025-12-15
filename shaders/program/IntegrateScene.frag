@@ -57,31 +57,36 @@ uniform usampler2D colortex11; // Volumetric Fog, linear depth
 #include "/lib/surface/SSRT.glsl"
 
 vec3 RefractWithTIR(in vec3 viewDir, in vec3 viewNormal, in float ior) {
+	// Ensure normalized inputs
+	vec3 nIn = normalize(viewNormal);
+	vec3 v = normalize(viewDir);
+
 	// Determine if we are inside the medium; flip normal and eta accordingly
-	float cosVN = dot(viewDir, viewNormal);
-	vec3 n = cosVN > 0.0 ? -viewNormal : viewNormal;
+	float cosVN = dot(v, nIn);
+	vec3 n = cosVN > 0.0 ? -nIn : nIn;
 	float eta = cosVN > 0.0 ? ior : rcp(ior);
 
-	float cosi = -dot(viewDir, n);
+	float cosi = clamp(-dot(v, n), -1.0, 1.0);
 	float sin2t = eta * eta * max(0.0, 1.0 - cosi * cosi);
 
 	// Total internal reflection fallback
 	if (sin2t >= 1.0) {
-		return reflect(viewDir, n);
+		return reflect(v, n);
 	}
 
-	return refract(viewDir, n, eta);
+	return refract(v, n, eta);
 }
 
 vec2 CalculateRefractedCoord(ivec2 texelPos, in vec3 viewPos, in vec3 screenPos, in bool waterMask) {
-	vec3 viewNormal = mat3(gbufferModelView) * FetchSurfaceNormal(texelPos);
+	vec3 viewNormal = normalize(mat3(gbufferModelView) * FetchSurfaceNormal(texelPos));
 	float viewLengthInv = inversesqrt(sdot(viewPos));
 	vec3 viewDir = viewPos * viewLengthInv;
 
 	vec3 refractedDir;
 	if (waterMask) {
-		vec3 viewGeometryNormal = mat3(gbufferModelView) * FetchGeometryNormal(texelPos);
-		vec3 waveNormal = viewNormal - viewGeometryNormal;
+		vec3 viewGeometryNormal = normalize(mat3(gbufferModelView) * FetchGeometryNormal(texelPos));
+		vec3 waveNormal = normalize(viewNormal - viewGeometryNormal);
+		if (!all(isfinite(waveNormal))) waveNormal = viewNormal;
 		refractedDir = RefractWithTIR(viewDir, waveNormal, WATER_IOR);
 	} else {
 		refractedDir = RefractWithTIR(viewDir, viewNormal, GLASS_IOR);
