@@ -263,6 +263,22 @@ const ivec2 skyMapRes = ivec2(256, 256);
 	#define LENS_HALO_BRIGHTNESS 0.4 // Brightness of the lens halo. [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0 4.0 5.0]
 	#define LENS_HALO_SATURATION 1.5 // Color saturation of the lens halo. [0.0 0.2 0.4 0.6 0.8 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0]
 	#define LENS_HALO_RAINBOW 2.0 // Rainbow/chromatic effect intensity for halo. [0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 5.0]
+	
+	#define LENS_ANAMORPHIC // Enables anamorphic lens flares (horizontal/vertical streaks)
+	#define LENS_ANAMORPHIC_BRIGHTNESS 0.5 // Brightness of anamorphic flares. [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0]
+	#define LENS_ANAMORPHIC_SATURATION 1.0 // Color saturation of anamorphic flares. [0.0 0.2 0.4 0.6 0.8 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0]
+	#define LENS_ANAMORPHIC_LENGTH 1.0 // Length of anamorphic streaks. [0.3 0.5 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0 4.0 5.0]
+	#define LENS_ANAMORPHIC_ORIENTATION 0.0 // Flare orientation: 0=Horizontal, 1=Vertical. [0.0 1.0]
+	
+	#define LENS_DIFFRACTION // Enables diffraction spikes (star pattern)
+	#define LENS_DIFFRACTION_BRIGHTNESS 0.6 // Brightness of diffraction spikes. [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0]
+	#define LENS_DIFFRACTION_LENGTH 0.5 // Length of diffraction spikes. [0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 1.0 1.2 1.5 2.0 3.0]
+	#define LENS_DIFFRACTION_SPIKES 4.0 // Number of diffraction spikes. [4.0 6.0 8.0]
+	
+	#define LENS_SHAFTS // Enables light shafts/god rays around sun/moon
+	#define LENS_SHAFTS_BRIGHTNESS 0.8 // Brightness of light shafts. [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0]
+	
+	#define LENS_OCCLUSION_QUALITY 8.0 // Quality of occlusion detection (higher = smoother). [4.0 8.0 12.0 16.0 24.0 32.0]
 
 /* Exposure */
 	#define MANUAL 0

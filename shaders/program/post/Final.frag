@@ -110,7 +110,7 @@ void main() {
 	#endif
 
 	// Add lens flare effect
-	#if defined LENS_FLARE || defined LENS_GLARE || defined LENS_HALO
+	#if defined LENS_FLARE || defined LENS_GLARE || defined LENS_HALO || defined LENS_ANAMORPHIC || defined LENS_DIFFRACTION || defined LENS_SHAFTS
 		finalOut += CalculateLensFlare(screenCoord);
 	#endif
 

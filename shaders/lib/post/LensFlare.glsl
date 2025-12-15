@@ -13,7 +13,7 @@
 --------------------------------------------------------------------------------
 */
 
-#if defined LENS_GLARE || defined LENS_FLARE || defined LENS_HALO
+#if defined LENS_GLARE || defined LENS_FLARE || defined LENS_HALO || defined LENS_ANAMORPHIC || defined LENS_DIFFRACTION || defined LENS_SHAFTS
 
 #include "/lib/atmosphere/Common.glsl"
 
@@ -26,15 +26,32 @@ vec3 AdjustSaturation(vec3 color, float saturation) {
 	return mix(vec3(luma), color, saturation);
 }
 
-// Check if sun is occluded by geometry
-float GetSunOcclusion(vec2 lightScreenPos) {
-	if (clamp(lightScreenPos, vec2(0.0), vec2(1.0)) != lightScreenPos) return 0.0;
+// Check if sun is occluded by geometry (smooth gradient-based occlusion)
+float GetSunOcclusionWithRadius(vec2 lightScreenPos, float radius) {
+	// Only sample if within valid screen bounds (with margin)
+	if (clamp(lightScreenPos, vec2(-0.2), vec2(1.2)) != lightScreenPos) return 1.0; // Assume visible if far off-screen
 	
-	// Sample depth at sun position and nearby area for softer occlusion
-	float lightDepth = texture(depthtex1, lightScreenPos).x;
+	// Sample depth at center - weight this heavily as it's the sun's actual position
+	float centerDepth = texture(depthtex1, clamp(lightScreenPos, vec2(0.0), vec2(1.0))).x;
+	float centerOcclusion = smoothstep(0.95, 0.999, centerDepth);
 	
-	// Allow some tolerance for sky/far pixels
-	return step(0.999, lightDepth);
+	// If center is clearly occluded or visible, return early for performance
+	if (centerDepth < 0.9) return 0.0; // Definitely occluded
+	if (centerDepth > 0.9999) return 1.0; // Definitely visible
+	
+	// Sample 4 cardinal points for edge detection (reduced from 8 for tighter detection)
+	float occlusion = centerOcclusion * 3.0; // Weight center 3x more
+	
+	for (int i = 0; i < 4; i++) {
+		float angle = float(i) * (PI * 0.5); // 90 degree increments
+		vec2 offset = vec2(cos(angle), sin(angle)) * radius;
+		vec2 samplePos = clamp(lightScreenPos + offset, vec2(0.0), vec2(1.0));
+		float depth = texture(depthtex1, samplePos).x;
+		occlusion += smoothstep(0.95, 0.999, depth);
+	}
+	
+	// Average: 3x center weight + 4 samples = divide by 7
+	return occlusion / 7.0;
 }
 
 vec2 GetDistortionOffset(vec2 uv, vec2 pxoffset) {
@@ -115,29 +132,103 @@ vec3 LensFlare_Halo(vec2 coord, vec2 lightPos, float chromaOffset) {
 	return vec3(r, g, b) * pow(vec3(r, g, b), vec3(2.0)) * 0.5;
 }
 
+vec3 LensFlare_Anamorphic(vec2 coord, vec2 lightPos, float orientation, float streakLength) {
+	vec2 toLight = lightPos - coord;
+	
+	// Create horizontal or vertical streak based on orientation
+	vec2 perpDir = orientation > 0.5 ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
+	vec2 parallelDir = orientation > 0.5 ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+	
+	float perpDist = abs(dot(toLight, perpDir));
+	float parallelDist = abs(dot(toLight, parallelDir));
+	
+	// Horizontal/vertical streak with soft falloff, scaled by streakLength
+	float streak = exp(-perpDist * 3.0) * smoothstep(1.5 * streakLength, 0.0, parallelDist);
+	
+	// Add chromatic aberration along the streak
+	float offset = 0.02;
+	float r = exp(-(perpDist - offset) * 3.0);
+	float g = exp(-perpDist * 3.0);
+	float b = exp(-(perpDist + offset) * 3.0);
+	
+	return vec3(r, g, b) * smoothstep(1.5 * streakLength, 0.0, parallelDist) * 0.15;
+}
+
+vec3 LensFlare_DiffractionSpike(vec2 coord, vec2 lightPos, int spikeCount, float spikeLength) {
+	vec2 toLight = coord - lightPos;
+	float dist = length(toLight);
+	float angle = atan(toLight.y, toLight.x);
+	
+	float intensity = 0.0;
+	for (int i = 0; i < spikeCount; i++) {
+		float spikeAngle = PI * 2.0 * float(i) / float(spikeCount);
+		float angleDiff = abs(mod(angle - spikeAngle + PI, PI * 2.0) - PI);
+		
+		// Sharp spike with faster distance falloff, scaled by spikeLength
+		float spike = exp(-angleDiff * 50.0) * pow(max(0.0, 1.0 - dist / spikeLength), 2.0);
+		intensity += spike;
+	}
+	
+	// Add chromatic aberration
+	vec2 dir = normalize(toLight);
+	float r = intensity * (1.0 - dist * 0.3);
+	float g = intensity;
+	float b = intensity * (1.0 + dist * 0.3);
+	
+	return vec3(r, g, b) * 0.3;
+
+}
+
+vec3 LensFlare_LightShaft(vec2 coord, vec2 lightPos, float rotation) {
+	vec2 toLight = lightPos - coord;
+	float dist = length(toLight);
+	float angle = atan(toLight.y, toLight.x) + rotation;
+	
+	// Create radial rays
+	float rayPattern = abs(sin(angle * 6.0));
+	rayPattern = pow(rayPattern, 3.0);
+	
+	// Distance falloff
+	float falloff = smoothstep(0.8, 0.0, dist);
+	
+	return vec3(rayPattern * falloff * 0.08);
+}
+
 vec3 CalculateLensFlare(vec2 screenCoord) {
 	vec3 lensFlare = vec3(0.0);
+
+	// Detect if it's sun or moon based on worldSunVector vs worldLightVector
+	bool isMoon = dot(worldSunVector, worldLightVector) < 0.0;
+	
+	// Moon color correction: cooler and slightly dimmer
+	float intensityMult = isMoon ? 0.5 : 1.0; // 50% brightness for moon (more visible at night)
+	vec3 colorTint = isMoon ? vec3(0.75, 0.85, 1.0) : vec3(1.0); // Cool blue tint for moon
 
 	// Use worldLightVector which automatically switches between sun and moon
 	vec4 lightClipPos = gbufferProjection * vec4(mat3(gbufferModelView) * worldLightVector, 1.0);
 	vec2 lightScreenPos = (lightClipPos.xy / lightClipPos.w) * 0.5 + 0.5;
 
-	// Early exit if light source is behind camera
-	if (lightClipPos.z < 0.0) return vec3(0.0);
+	// Smooth fade when light source goes behind camera
+	float viewFade = smoothstep(-0.3, 0.1, lightClipPos.z);
+	if (viewFade < 0.001) return vec3(0.0);
 	
 	// Calculate light visibility from eye skylight
 	float lightVisibility = pow(eyeSkylightSmooth, 4.0);
 	if (lightVisibility < 0.001) return vec3(0.0);
 	
-	// Check if light source is occluded by geometry (for glare only)
-	float lightOcclusion = GetSunOcclusion(lightScreenPos);
-
 	vec2 coord = screenCoord - 0.5;
 	vec2 lightPos = lightScreenPos - 0.5;
 	coord.x *= aspectRatio;
 	lightPos.x *= aspectRatio;
 
 	float fovFactor = max(gbufferProjection[1][1], 2.0);
+	
+	// Scale occlusion sampling radius by sun's angular size
+	// Sun's angular diameter is ~0.53 degrees, scale appropriately to screen space
+	float occlusionRadius = 0.004 / fovFactor; // Smaller radius, inversely scaled by FOV
+	
+	// Check if light source is occluded by geometry
+	float lightOcclusion = GetSunOcclusionWithRadius(lightScreenPos, occlusionRadius);
 
 	#ifdef LENS_GLARE
 		vec2 v = coord - lightPos;
@@ -188,9 +279,33 @@ vec3 CalculateLensFlare(vec2 screenCoord) {
 		lensFlare += flares * lightOcclusion; // Apply occlusion to flares
 	#endif
 
+	#ifdef LENS_ANAMORPHIC
+		vec3 anamorphic = LensFlare_Anamorphic(coord, lightPos, LENS_ANAMORPHIC_ORIENTATION, LENS_ANAMORPHIC_LENGTH);
+		anamorphic *= LENS_ANAMORPHIC_BRIGHTNESS;
+		anamorphic = AdjustSaturation(anamorphic, LENS_ANAMORPHIC_SATURATION);
+		lensFlare += anamorphic * lightOcclusion;
+	#endif
+
+	#ifdef LENS_DIFFRACTION
+		vec3 diffraction = LensFlare_DiffractionSpike(coord, lightPos, int(LENS_DIFFRACTION_SPIKES), LENS_DIFFRACTION_LENGTH);
+		diffraction *= LENS_DIFFRACTION_BRIGHTNESS;
+		lensFlare += diffraction * lightOcclusion;
+	#endif
+
+	#ifdef LENS_SHAFTS
+		vec3 shafts = LensFlare_LightShaft(coord, lightPos, frameTimeCounter * 0.05);
+		shafts *= LENS_SHAFTS_BRIGHTNESS;
+		lensFlare += shafts * lightOcclusion;
+	#endif
+
 	// Modulate by sunlight color and visibility
 	vec3 sunlightColor = global.light.directIlluminance;
-	lensFlare *= lightVisibility * 5.0; // Direct scale without directIlluminance weakening
+	lensFlare *= lightVisibility * 2.0 * intensityMult; // Reduced brightness (2.0 instead of 5.0)
+	lensFlare *= colorTint; // Apply cool color tint for moon
+	lensFlare *= viewFade; // Apply smooth fade when behind camera
+	
+	// Apply gamma curve to reduce overblown highlights
+	lensFlare = pow(max(lensFlare, vec3(0.0)), vec3(2.2));
 
 	return lensFlare;
 }
