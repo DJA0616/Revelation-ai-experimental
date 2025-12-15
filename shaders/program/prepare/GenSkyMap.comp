@@ -73,6 +73,21 @@ void main() {
 		history.a *= float(!historyReset);
 
 		skyRadiance = mix(history.rgb, skyRadiance, rcp(++history.a));
+
+		// Procedural moon disc overlay (emulate moon as a sun-like point light)
+		// Uses `worldLightVector` (current dominant light) and `global.light.directIlluminance`
+		vec3 moonDir = normalize(worldLightVector);
+		float mdot = dot(worldDir, moonDir);
+		float moonAngle = acos(clamp(mdot, -1.0, 1.0));
+		// Angular radius (approx). Tune if needed.
+		float moonRadius = 0.004;
+		// Smooth circular mask: 1.0 at center, falls to 0 at edge
+		float moonMask = 1.0 - smoothstep(moonRadius * 0.8, moonRadius, moonAngle);
+		// Estimate moon brightness from global direct illuminance (sun+moon). At night sun is near-zero.
+		float moonIntensity = length(global.light.directIlluminance) * 0.5;
+		vec3 moonColor = vec3(0.75, 0.85, 1.0); // cool moon tint
+		skyRadiance += moonColor * moonIntensity * moonMask;
+
 		imageStore(skyMapImg, tid, vec4(skyRadiance, min(history.a, 128.0)));
 	}
 }
