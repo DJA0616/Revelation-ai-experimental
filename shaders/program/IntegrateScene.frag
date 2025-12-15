@@ -194,11 +194,26 @@ void main() {
 			#endif
 
 			if (isEyeInWater == 0) {
-				float density = saturate(1.0 - exp2(-pow8(sdot(worldPos.xz) * rcp(far * far)) * BORDER_FOG_FALLOFF));
-				density *= exp2(-4.0 * curve(saturate(worldDir.y * 3.0)));
-
+				// Calculate fog density based on horizontal distance and vertical angle
+				float horizontalDist = length(worldPos.xz);
+				float distanceFactor = saturate(horizontalDist * rcp(far));
+				
+				// Exponential fog density with configurable falloff
+				float fogDensity = pow8(distanceFactor) * BORDER_FOG_FALLOFF;
+				
+				// Height-based attenuation for sky blending
+				float heightFactor = saturate(worldDir.y * 3.0);
+				fogDensity *= exp2(-4.0 * curve(heightFactor));
+				
+				// Calculate transmittance (Beer's law)
+				float transmittance = exp2(-fogDensity);
+				
+				// Get sky radiance for in-scattering
 				vec3 skyRadiance = GetSkyRadiance(worldDir, worldSunVector);
-				sceneOut = mix(sceneOut, skyRadiance, density);
+				
+				// Apply fog as alpha blending: scene * transmittance + sky * (1 - transmittance)
+				// This creates smooth terrain fade into sky
+				sceneOut = sceneOut * transmittance + skyRadiance * (1.0 - transmittance);
 			}
 		#endif
 	}

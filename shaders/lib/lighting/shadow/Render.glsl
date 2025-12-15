@@ -167,13 +167,18 @@ float ScreenSpaceShadow(in vec3 rayPos, in vec3 viewPos, in float dither, in flo
 	rayDir *= minOf((step(0.0, rayDir) - rayPos) / rayDir);
 	rayDir *= inversesqrt(sdot(rayDir.xy));
 
+	float viewDist = length(viewPos);
+	
+	// Fade out screen-space shadows near render distance edge
+	float distanceFade = linearstep(shadowDistance * 0.7, shadowDistance * 0.9, viewDist);
+	if (distanceFade > 0.99) return 1.0; // Early exit for far surfaces
+	
 	// Adaptive sample count for screen-space shadows based on view distance
-	float viewFactor = clamp(1.0 - length(viewPos) / shadowDistance, 0.2, 1.0);
+	float viewFactor = clamp(1.0 - viewDist / shadowDistance, 0.2, 1.0);
 	uint ssSamples = max(1u, uint(float(SCREEN_SPACE_SHADOWS_SAMPLES) * viewFactor));
 	vec3 rayStep = rayDir * (0.05 / float(ssSamples));
 	rayPos += (dither + 0.5) * rayStep;
 
-	float viewDist = length(viewPos);
 	float diffTolerance = 5e-4 / viewDist + abs(rayStep.z);
     float absorption = exp2(-0.125 * viewDist / sssAmount);
 
@@ -197,5 +202,6 @@ float ScreenSpaceShadow(in vec3 rayPos, in vec3 viewPos, in float dither, in flo
 		}
 	}
 
-	return result;
+	// Blend towards full shadow at render distance edge
+	return mix(result, 1.0, distanceFade);
 }
