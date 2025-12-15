@@ -1,0 +1,45 @@
+/*
+--------------------------------------------------------------------------------
+
+	Revelation Shaders
+
+	Copyright (C) 2024 HaringPro
+	Apache License 2.0
+
+    Pass: Reproject scene history and lighting data history (half-res)
+
+--------------------------------------------------------------------------------
+*/
+
+//======// Input //===============================================================================//
+
+layout (local_size_x = 16, local_size_y = 16) in;
+const vec2 workGroupsRender = vec2(0.5, 0.5);
+
+//======// Utility //=============================================================================//
+
+#include "/lib/Utility.glsl"
+
+//======// Uniform //=============================================================================//
+
+writeonly restrict uniform image2D colorimg4;
+
+#include "/lib/universal/Uniform.glsl"
+
+//======// Function //============================================================================//
+
+#include "/lib/universal/Transform.glsl"
+
+//======// Main //================================================================================//
+void main() {
+    uvec2 localPos = QuadLayout16x16(gl_LocalInvocationIndex);
+    ivec2 texelPos = ivec2(localPos + gl_WorkGroupID.xy * gl_WorkGroupSize.xy);
+
+	float depth = loadDepth0(texelPos << 1);
+    vec2 previousCoord = Reproject(vec3(texelToUv(texelPos) * 2.0, depth)).xy;
+
+    if (saturate(previousCoord) == previousCoord && depth > 0.56) {
+        vec3 reprojectedHistory = texture(colortex1, previousCoord).rgb;
+        imageStore(colorimg4, texelPos, vec4(reprojectedHistory, 1.0));
+    }
+}
