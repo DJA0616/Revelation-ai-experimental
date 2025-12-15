@@ -121,7 +121,10 @@ vec2 physics_waveDirection(vec2 position, int iterations, float time) {
 vec3 physics_waveNormal(const in vec2 position, const in vec2 direction, const in float factor, const in float time) {
     float oceanHeightFactor = physics_oceanHeight / 13.0;
     float totalFactor = oceanHeightFactor * factor;
-    vec3 waveNormal = normalize(vec3(direction.x * totalFactor, PHYSICS_NORMAL_STRENGTH, direction.y * totalFactor));
+    // Fast normalize: pre-compute squared length for inversesqrt
+    vec2 dirScaled = direction * totalFactor;
+    float invLen = inversesqrt(dot(dirScaled, dirScaled) + PHYSICS_NORMAL_STRENGTH * PHYSICS_NORMAL_STRENGTH);
+    vec3 waveNormal = vec3(dirScaled * invLen, PHYSICS_NORMAL_STRENGTH * invLen);
     
     vec2 eyePosition = position + physics_modelOffset.xz;
     vec2 rippleFetch = (eyePosition + vec2(physics_rippleRange)) / (physics_rippleRange * 2.0);
@@ -132,10 +135,14 @@ vec3 physics_waveNormal(const in vec2 position, const in vec2 direction, const i
     float bottom = texture(physics_ripples, rippleFetch + rippleTexelSize.yx).r;
     float totalEffect = left + right + top + bottom;
     
-    float normalx = left - right;
-    float normalz = top - bottom;
-    vec3 rippleNormal = normalize(vec3(normalx, 1.0, normalz));
-    return normalize(mix(waveNormal, rippleNormal, pow(totalEffect, 0.5)));
+    // Fast normalize for ripple normal using inversesqrt
+    vec2 rippleDelta = vec2(left - right, top - bottom);
+    float rippleInvLen = inversesqrt(dot(rippleDelta, rippleDelta) + 1.0);
+    vec3 rippleNormal = vec3(rippleDelta * rippleInvLen, rippleInvLen);
+    
+    // Mix normals and normalize once at end (cheaper than normalizing mix result)
+    vec3 mixedNormal = mix(waveNormal, rippleNormal, pow(totalEffect, 0.5));
+    return normalize(mixedNormal);
 }
 
 struct WavePixelData {

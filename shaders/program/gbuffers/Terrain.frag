@@ -91,8 +91,8 @@ float InterleavedGradientNoiseTemporal(in vec2 coord) {
 		float heightU = dot(sampleU.rgb, lumCoeff) * sampleU.a;
 		float heightD = dot(sampleD.rgb, lumCoeff) * sampleD.a;
 
-		// Get normal from height differences
-		vec2 delta = vec2(heightL - heightR, heightD - heightU) * AGN_STRENGTH;
+		// Get normal from height differences - clamp to prevent extreme values
+		vec2 delta = clamp(vec2(heightL - heightR, heightD - heightU), -1.0, 1.0) * AGN_STRENGTH;
 
 		// Fast normalize using rsqrt
 		float invLen = inversesqrt(dot(delta, delta) + 0.5625); // 0.5625 = 0.75^2
