@@ -155,7 +155,7 @@ void main() {
 			DecodeNormalTex(normalTex.xyz);
 		}
 
-		normalOut.zw = OctEncodeUnorm(tbnMatrix * normalTex.xyz);
+		normalOut.zw = OctEncodeUnorm(normalize(tbnMatrix * normalTex.xyz));
 	#else
 		#define ReadTexture(tex) texture(tex, texCoord)
 
@@ -167,7 +167,7 @@ void main() {
 				DecodeNormalTex(normalTex);
 			#endif
 
-			normalOut.zw = OctEncodeUnorm(tbnMatrix * normalTex);
+			normalOut.zw = OctEncodeUnorm(normalize(tbnMatrix * normalTex));
 		#else
 			normalOut.zw = OctEncodeUnorm(flatNormal);
 		#endif

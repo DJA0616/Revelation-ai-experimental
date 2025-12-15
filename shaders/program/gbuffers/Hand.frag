@@ -66,7 +66,7 @@ void main() {
 	#if defined NORMAL_MAPPING
         vec3 normalTex = texture(normals, texCoord).rgb;
         DecodeNormalTex(normalTex);
-		normalOut.zw = OctEncodeUnorm(tbnMatrix * normalTex);
+		normalOut.zw = OctEncodeUnorm(normalize(tbnMatrix * normalTex));
 	#else
 		normalOut.zw = normalOut.xy;
 	#endif
