@@ -14,10 +14,18 @@
 
 			vec3 prevData = texelFetch(colortex2, sampleTexel + offsetToBR, 0).rgb;
 
-			float weight = pow32(saturate(dot(OctDecodeSnorm(prevData.xy), worldNormal)));
-			weight *= exp2(distance(prevData.z, viewDistance) * sigmaZ);
+			// Compute normal-based weight first and skip cheap when negligible
+			float normalDot = saturate(dot(OctDecodeSnorm(prevData.xy), worldNormal));
+			float normalWeight = pow32(normalDot);
+			if (normalWeight < 1e-4) continue;
 
+			// Only compute depth-based falloff for candidates that pass normal test
+			float depthDiff = distance(prevData.z, viewDistance);
+			float depthWeight = exp2(depthDiff * sigmaZ);
+
+			float weight = normalWeight * depthWeight;
 			if (weight < EPS) continue;
+
 			vec3 sampleLight = texelFetch(colortex3, sampleTexel, 0).rgb;
 
 			sum += sampleLight * weight;
@@ -52,7 +60,10 @@
 			uvec4 sampleFogData = texelFetch(colortex11, sampleTexel, 0);
 
 			float sampleDepth = uintBitsToFloat(sampleFogData.w);
-			float weight = exp2(abs(sampleDepth - linearDepth) * sigmaZ);
+			float depthDiff = abs(sampleDepth - linearDepth);
+			// cheap early-skip for distant samples
+			if (depthDiff * (-sigmaZ) > 12.0) continue;
+			float weight = exp2(depthDiff * sigmaZ);
 
 			sum += UnpackFogData(sampleFogData.rgb) * weight;
 			sumWeight += weight;

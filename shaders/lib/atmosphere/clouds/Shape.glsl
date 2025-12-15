@@ -60,13 +60,14 @@ float CloudHighDensity(in vec2 rayPos) {
 		float coverage = CLOUD_CI_COVERAGE - 0.35 + texture(noisetex, position * 0.01).z;
 		coverage = saturate(coverage - texture(cloudMapTex, (position * 0.01)).x);
 
-		if (coverage > 0.3) {
-			vec2 p = position + coverage * 0.5 - windOffset * 1e-4;
-			float cirrus = textureBicubic(cirroLutTex, p * 0.3).y;
-			cirrus *= smoothstep(0.3, 1.0, coverage);
+			if (coverage > 0.3) {
+				vec2 p = position + coverage * 0.5 - windOffset * 1e-4;
+				// Use explicit LOD for LUT lookup to avoid expensive bicubic filtering on small lookup textures
+				float cirrus = textureLod(cirroLutTex, p * 0.3, 0.0).y;
+				cirrus *= smoothstep(0.3, 1.0, coverage);
 
-			density += sqr(cirrus);
-		}
+				density += sqr(cirrus);
+			}
 	}
 	#endif
 	#ifdef CLOUD_CIRROCUMULUS
@@ -75,15 +76,16 @@ float CloudHighDensity(in vec2 rayPos) {
 		float coverage = CLOUD_CC_COVERAGE - saturate(texture(noisetex, position * 0.01).z * 2.0);
 		coverage = saturate(texture(cloudMapTex, (position * 0.02)).y + coverage);
 
-		if (coverage > 0.3) {
-			vec2 p = position + coverage * 0.5 - windOffset * 1e-4;
-			float cirrocumulus = sqr(textureBicubic(cirroLutTex, p * 0.3).x);
+			if (coverage > 0.3) {
+				vec2 p = position + coverage * 0.5 - windOffset * 1e-4;
+				// Use explicit LOD for LUT lookup to avoid expensive bicubic filtering on small lookup textures
+				float cirrocumulus = sqr(textureLod(cirroLutTex, p * 0.3, 0.0).x);
 
-			cirrocumulus *= saturate(cirrocumulus + coverage);
-			cirrocumulus *= smoothstep(0.3, 1.0, coverage);
+				cirrocumulus *= saturate(cirrocumulus + coverage);
+				cirrocumulus *= smoothstep(0.3, 1.0, coverage);
 
-			density += cirrocumulus;
-		}
+				density += cirrocumulus;
+			}
 	}
 	#endif
 
