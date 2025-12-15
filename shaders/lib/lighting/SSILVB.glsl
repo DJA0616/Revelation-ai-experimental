@@ -5,7 +5,7 @@
 
 //================================================================================================//
 
-#define SSILVB_SLICE_COUNT 1 // [1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16]
+#define SSILVB_SLICE_COUNT 4 // [1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16]
 #define SSILVB_SAMPLE_COUNT 32 // [4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64]
 #define SSILVB_SECTOR_COUNT 32 // [4 8 16 32 64 128]
 #define SSILVB_HIT_THICKNESS 1.0 // [0.25 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 4.5 5.0 5.5 6.0 6.5 7.0 7.5 8.0]
@@ -253,15 +253,21 @@ vec4 CalculateSSILVB(in vec2 fragCoord, in vec3 viewPos, in vec3 worldNormal, in
                 if (sampleOccludedBit > 0u) {
                     vec3 sampleNormal = mat3(gbufferModelView) * FetchSurfaceNormal(sampleTexel);
 
-                    // Bilinear radiance tap from half-res buffer for smoother GI
-                    vec3 sampleRadiance = textureLod(colortex4, sampleUV * 0.5, 0.0).rgb;
+                    // Point sampling for sharper details, use LOD for distant samples
+                    float sampleDist = length(sampleDiff);
+                    float lod = saturate(sampleDist * 0.05) * 2.0;
+                    vec3 sampleRadiance = textureLod(colortex4, sampleUV * 0.5, lod).rgb;
 
-                    // Directional and distance weighting to reduce leaking and improve quality
-                    float normalWeight = fastSqrtNR0(saturate(-dot(sampleNormal, sampleDirFront)));
-                    float alignment = saturate(dot(sampleNormal, viewNormal) * 0.5 + 0.5);
-                    float distFalloff = exp2(-length(sampleDiff) * 0.02);
+                    // Improved directional and distance weighting to reduce leaking
+                    float normalWeight = pow(saturate(-dot(sampleNormal, sampleDirFront)), 1.5);
+                    float alignment = pow(saturate(dot(sampleNormal, viewNormal)), 2.0);
+                    float distFalloff = exp2(-sampleDist * 0.015);
 
-                    float weight = float(bitCount(sampleOccludedBit)) * normalWeight * alignment * distFalloff * SSILVB_EMISSIVE_BOOST;
+                    // Reduce weight for low-confidence samples
+                    float confidence = normalWeight * alignment;
+                    if (confidence < 0.05) continue;
+
+                    float weight = float(bitCount(sampleOccludedBit)) * confidence * distFalloff * SSILVB_EMISSIVE_BOOST;
                     irradiance.rgb += weight * sampleRadiance;
 
                     bitMask |= sBitMask;
@@ -272,10 +278,10 @@ vec4 CalculateSSILVB(in vec2 fragCoord, in vec3 viewPos, in vec3 worldNormal, in
         irradiance.a += float(bitCount(bitMask));
     }
 
-    // Improved normalization that preserves more light energy
-    float normalizationFactor = rSliceCount / (float(sectorCount) * 0.6); // Reduced divisor for brighter output
-    irradiance *= normalizationFactor;
-    irradiance = vec4(irradiance.rgb, saturate(1.0 - irradiance.a));
+    // Correct normalization that properly accounts for visible sectors
+    float normalizationFactor = rSliceCount / max(irradiance.a + 1e-6, 1.0);
+    irradiance.rgb *= normalizationFactor;
+    irradiance.a = saturate(1.0 - irradiance.a / float(sectorCount));
 
     vec3 skyIrradiance = ConvolvedReconstructSH3(global.light.skySH, worldNormal);
     irradiance.rgb += skyIrradiance * irradiance.a * cube(skylight);

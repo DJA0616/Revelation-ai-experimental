@@ -4,7 +4,7 @@
 		vec3 sum = texelFetch(colortex3, texel, 0).rgb;
 		float sumWeight = 1.0;
 
-		float sigmaZ = -2.0 * NdotV;
+		float sigmaZ = -3.0 * NdotV; // Tighter depth tolerance
 
 		ivec2 offsetToBR = ivec2(halfViewSize.x, 0);
         ivec2 texelEnd = ivec2(halfViewEnd) - 1;
@@ -14,25 +14,29 @@
 
 			vec3 prevData = texelFetch(colortex2, sampleTexel + offsetToBR, 0).rgb;
 
-			// Compute normal-based weight first and skip cheap when negligible
+			// Check if sample is valid surface data (reject sky/clouds)
+			// viewDistance encoded in prevData.z - sky pixels have very large or zero values
+			float sampleDepth = prevData.z;
+			if (sampleDepth < 0.1 || sampleDepth > 1e5) continue; // Reject invalid depth samples
+
+			// Improved normal-based weight with tighter threshold
 			float normalDot = saturate(dot(OctDecodeSnorm(prevData.xy), worldNormal));
-			if (normalDot < 0.25) continue; // Early reject misaligned normals
-			// Edge-aware normal gate: suppress neighbors with misaligned normals
-			float normalGate = saturate((normalDot - 0.25) * 2.0); // starts fading below ~0.75 cos
-			float normalWeight = pow32(normalDot) * normalGate;
+			if (normalDot < 0.5) continue; // Stricter rejection threshold
+			// Edge-aware normal gate with smoother falloff
+			float normalWeight = pow(normalDot, 8.0);
 
 			// Only compute depth-based falloff for candidates that pass normal test
-			float depthDiff = abs(prevData.z - viewDistance);
-			// Edge-aware clamp: reject large discontinuities to reduce halos
+			float depthDiff = abs(sampleDepth - viewDistance);
+			// Tighter depth gate to reduce cross-surface bleeding
 			float depthGate = depthDiff * (-sigmaZ);
-			if (depthGate > 8.0) continue;
+			if (depthGate > 6.0) continue;
 
 			float depthWeight = exp2(depthDiff * sigmaZ);
-			// Soft rolloff near the gate to avoid ringing
-			depthWeight *= saturate(1.0 - depthGate * 0.125);
+			// Stronger rolloff near the gate
+			depthWeight *= saturate(1.0 - depthGate * 0.2);
 
 			float weight = normalWeight * depthWeight;
-			if (weight < EPS) continue;
+			if (weight < 0.01) continue; // Higher minimum threshold
 
 			vec3 sampleLight = texelFetch(colortex3, sampleTexel, 0).rgb;
 
