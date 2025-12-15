@@ -59,7 +59,8 @@
 	mat2x3 VolumetricFogSpatialUpscale(in ivec2 texel, in float linearDepth) {
 		const ivec2 offset[4] = ivec2[4](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1));
 
-		float sigmaZ = -64.0 / linearDepth;
+		// Clamp slope so near-camera depth jitter does not dominate weights
+		float sigmaZ = -64.0 / max(linearDepth, 4.0);
 		mat2x3 sum = UnpackFogData(texelFetch(colortex11, texel, 0).rgb);
 		float sumWeight = 1.0;
 
@@ -69,9 +70,12 @@
 
 			float sampleDepth = uintBitsToFloat(sampleFogData.w);
 			float depthDiff = abs(sampleDepth - linearDepth);
+			float depthGate = depthDiff * (-sigmaZ);
 			// cheap early-skip for distant samples
-			if (depthDiff * (-sigmaZ) > 12.0) continue;
+			if (depthGate > 12.0) continue;
 			float weight = exp2(depthDiff * sigmaZ);
+			// soften falloff near the gate to reduce temporal flicker
+			weight *= saturate(1.0 - depthGate * 0.08);
 
 			sum += UnpackFogData(sampleFogData.rgb) * weight;
 			sumWeight += weight;
