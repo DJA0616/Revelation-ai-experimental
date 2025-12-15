@@ -86,7 +86,8 @@ vec2 CalculateRefractedCoord(ivec2 texelPos, in vec3 viewPos, in vec3 screenPos,
 	if (waterMask) {
 		vec3 viewGeometryNormal = normalize(mat3(gbufferModelView) * FetchGeometryNormal(texelPos));
 		vec3 waveNormal = normalize(viewNormal - viewGeometryNormal);
-		if (!all(isfinite(waveNormal))) waveNormal = viewNormal;
+		// Fallback if normalization produced NaN/Inf (degenerate normals)
+		if (any(isnan(waveNormal)) || any(isinf(waveNormal))) waveNormal = viewNormal;
 		refractedDir = RefractWithTIR(viewDir, waveNormal, WATER_IOR);
 	} else {
 		refractedDir = RefractWithTIR(viewDir, viewNormal, GLASS_IOR);
