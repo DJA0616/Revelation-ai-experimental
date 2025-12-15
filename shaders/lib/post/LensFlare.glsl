@@ -27,14 +27,14 @@ vec3 AdjustSaturation(vec3 color, float saturation) {
 }
 
 // Check if sun is occluded by geometry
-float GetSunOcclusion(vec2 sunScreenPos) {
-	if (clamp(sunScreenPos, vec2(0.0), vec2(1.0)) != sunScreenPos) return 0.0;
+float GetSunOcclusion(vec2 lightScreenPos) {
+	if (clamp(lightScreenPos, vec2(0.0), vec2(1.0)) != lightScreenPos) return 0.0;
 	
 	// Sample depth at sun position and nearby area for softer occlusion
-	float sunDepth = texture(depthtex1, sunScreenPos).x;
+	float lightDepth = texture(depthtex1, lightScreenPos).x;
 	
 	// Allow some tolerance for sky/far pixels
-	return step(0.999, sunDepth);
+	return step(0.999, lightDepth);
 }
 
 vec2 GetDistortionOffset(vec2 uv, vec2 pxoffset) {
@@ -96,29 +96,29 @@ vec3 LensFlare_Ring(vec2 uv, vec2 pos, float dist, float chromaOffset, float blu
 vec3 CalculateLensFlare(vec2 screenCoord) {
 	vec3 lensFlare = vec3(0.0);
 
-	// Convert sun position to screen space
-	vec4 sunClipPos = gbufferProjection * vec4(mat3(gbufferModelView) * worldSunVector, 1.0);
-	vec2 sunScreenPos = (sunClipPos.xy / sunClipPos.w) * 0.5 + 0.5;
+	// Use worldLightVector which automatically switches between sun and moon
+	vec4 lightClipPos = gbufferProjection * vec4(mat3(gbufferModelView) * worldLightVector, 1.0);
+	vec2 lightScreenPos = (lightClipPos.xy / lightClipPos.w) * 0.5 + 0.5;
 
-	// Early exit if sun is behind camera
-	if (sunClipPos.z < 0.0) return vec3(0.0);
+	// Early exit if light source is behind camera
+	if (lightClipPos.z < 0.0) return vec3(0.0);
 	
-	// Calculate sun visibility from eye skylight
-	float sunVisibility = pow(eyeSkylightSmooth, 4.0);
-	if (sunVisibility < 0.001) return vec3(0.0);
+	// Calculate light visibility from eye skylight
+	float lightVisibility = pow(eyeSkylightSmooth, 4.0);
+	if (lightVisibility < 0.001) return vec3(0.0);
 	
-	// Check if sun is occluded by geometry (for glare only)
-	float sunOcclusion = GetSunOcclusion(sunScreenPos);
+	// Check if light source is occluded by geometry (for glare only)
+	float lightOcclusion = GetSunOcclusion(lightScreenPos);
 
 	vec2 coord = screenCoord - 0.5;
-	vec2 sunPos = sunScreenPos - 0.5;
+	vec2 lightPos = lightScreenPos - 0.5;
 	coord.x *= aspectRatio;
-	sunPos.x *= aspectRatio;
+	lightPos.x *= aspectRatio;
 
 	float fovFactor = max(gbufferProjection[1][1], 2.0);
 
 	#ifdef LENS_GLARE
-		vec2 v = coord - sunPos;
+		vec2 v = coord - lightPos;
 		float dist = length(v);
 		float gDist = dist * 13.0 / fovFactor;
 		float phase = atan(v.y, v.x) + 0.131;
@@ -131,7 +131,7 @@ vec3 CalculateLensFlare(vec2 screenCoord) {
 
 		vec3 glareColor = vec3(glare * LENS_GLARE_BRIGHTNESS);
 		glareColor = AdjustSaturation(glareColor, LENS_GLARE_SATURATION);
-		lensFlare += glareColor * sunOcclusion; // Apply occlusion to glare only
+		lensFlare += glareColor * lightOcclusion; // Apply occlusion to glare only
 	#endif
 
 	#ifdef LENS_FLARE
@@ -139,29 +139,29 @@ vec3 CalculateLensFlare(vec2 screenCoord) {
 		float rainbowMult = LENS_FLARE_RAINBOW;
 		vec3 flares = vec3(0.0);
 	
-		flares += LensFlare_Orb(coord, sunPos, 0.0, size * 0.01, rainbowMult) * 0.1;
-		flares += LensFlare_Ring(coord, sunPos,  1.0, 0.02, 1.4, rainbowMult) * 0.01;
-		flares += LensFlare_Ring(coord, sunPos, -1.0, 0.02, 1.4, rainbowMult) * 0.01;
+		flares += LensFlare_Orb(coord, lightPos, 0.0, size * 0.01, rainbowMult) * 0.1;
+		flares += LensFlare_Ring(coord, lightPos,  1.0, 0.02, 1.4, rainbowMult) * 0.01;
+		flares += LensFlare_Ring(coord, lightPos, -1.0, 0.02, 1.4, rainbowMult) * 0.01;
 
-		flares += LensFlare_Flare(coord, sunPos, -2.00, 0.05, size * 0.05, rainbowMult) * 0.5;
-		flares += LensFlare_Flare(coord, sunPos, -0.90, 0.02, size * 0.03, rainbowMult) * 0.3;
-		flares += LensFlare_Flare(coord, sunPos, -0.70, 0.01, size * 0.06, rainbowMult) * 0.5;
-		flares += LensFlare_Flare(coord, sunPos, -0.55, 0.02, size * 0.02, rainbowMult) * 0.2;
-		flares += LensFlare_Flare(coord, sunPos, -0.35, 0.02, size * 0.04, rainbowMult) * 0.7;
-		flares += LensFlare_Flare(coord, sunPos, -0.25, 0.01, size * 0.15, rainbowMult) * vec3(0.3, 0.4, 0.38);
-		flares += LensFlare_Flare(coord, sunPos, -0.25, 0.02, size * 0.08, rainbowMult) * 0.2;
-		flares += LensFlare_Flare(coord, sunPos,  0.05, 0.01, size * 0.03, rainbowMult) * 0.1;
-		flares += LensFlare_Flare(coord, sunPos,  0.30, 0.02, size * 0.20, rainbowMult) * vec3(0.2, 0.18, 0.14);
-		flares += LensFlare_Flare(coord, sunPos,  1.20, 0.03, size * 0.10, rainbowMult) * 0.2;
+		flares += LensFlare_Flare(coord, lightPos, -2.00, 0.05, size * 0.05, rainbowMult) * 0.5;
+		flares += LensFlare_Flare(coord, lightPos, -0.90, 0.02, size * 0.03, rainbowMult) * 0.3;
+		flares += LensFlare_Flare(coord, lightPos, -0.70, 0.01, size * 0.06, rainbowMult) * 0.5;
+		flares += LensFlare_Flare(coord, lightPos, -0.55, 0.02, size * 0.02, rainbowMult) * 0.2;
+		flares += LensFlare_Flare(coord, lightPos, -0.35, 0.02, size * 0.04, rainbowMult) * 0.7;
+		flares += LensFlare_Flare(coord, lightPos, -0.25, 0.01, size * 0.15, rainbowMult) * vec3(0.3, 0.4, 0.38);
+		flares += LensFlare_Flare(coord, lightPos, -0.25, 0.02, size * 0.08, rainbowMult) * 0.2;
+		flares += LensFlare_Flare(coord, lightPos,  0.05, 0.01, size * 0.03, rainbowMult) * 0.1;
+		flares += LensFlare_Flare(coord, lightPos,  0.30, 0.02, size * 0.20, rainbowMult) * vec3(0.2, 0.18, 0.14);
+		flares += LensFlare_Flare(coord, lightPos,  1.20, 0.03, size * 0.10, rainbowMult) * 0.2;
 
 		flares *= LENS_FLARE_BRIGHTNESS;
 		flares = AdjustSaturation(flares, LENS_FLARE_SATURATION);
-		lensFlare += flares; // Flares are less affected by occlusion
+		lensFlare += flares * lightOcclusion; // Apply occlusion to flares
 	#endif
 
 	// Modulate by sunlight color and visibility
 	vec3 sunlightColor = global.light.directIlluminance;
-	lensFlare *= sunlightColor * sunVisibility; // Moderate scale
+	lensFlare *= lightVisibility * 5.0; // Direct scale without directIlluminance weakening
 
 	return lensFlare;
 }
