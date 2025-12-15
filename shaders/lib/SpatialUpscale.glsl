@@ -74,8 +74,9 @@
 			// cheap early-skip for distant samples
 			if (depthGate > 12.0) continue;
 			float weight = exp2(depthDiff * sigmaZ);
-			// soften falloff near the gate to reduce temporal flicker
-			weight *= saturate(1.0 - depthGate * 0.08);
+			// soften falloff near the gate to reduce temporal flicker on edges
+			float soften = saturate(1.0 - depthGate * 0.06);
+			weight = max(weight * soften, 0.02 * soften);
 
 			sum += UnpackFogData(sampleFogData.rgb) * weight;
 			sumWeight += weight;
