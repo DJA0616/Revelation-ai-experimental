@@ -154,7 +154,9 @@ vec4 RenderClouds(in vec3 rayDir, in vec2 noise, out float cloudDepth) {
 	float integralT = 1.0;
 	cloudDepth = 128e3;
 
-	float moonlightFactor = smoothstep(-0.03, -0.05, worldSunVector.y);
+	// Transition from sun to moon lighting: 0.0 = sun (day), 1.0 = moon (night)
+	// worldSunVector.y > 0 = above horizon (day), < 0 = below horizon (night)
+	float moonlightFactor = smoothstep(0.05, -0.2, worldSunVector.y);
     vec3 lightDir = normalize(worldSunVector * oms(2.0 * moonlightFactor));
 
 	float LdotV = dot(lightDir, rayDir);

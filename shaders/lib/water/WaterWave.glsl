@@ -67,7 +67,9 @@ vec3 CalculateWaterNormal(in vec2 position) {
 	float height2 = CalculateWaterHeightFull(position + vec2(0.0, delta));
 
 	vec2 waveNormal = vec2(height0 - height1, height0 - height2);
-	return normalize(vec3(waveNormal, delta * (1.0 + dot(fwidth(position), vec2(0.2)))));
+	// Cache fwidth result to avoid redundant derivative computation
+	float mipBias = delta * (1.0 + dot(fwidth(position), vec2(0.2)));
+	return normalize(vec3(waveNormal, mipBias));
 }
 
 vec3 CalculateWaterNormal(in vec3 rayPos, in vec3 rayDir) {

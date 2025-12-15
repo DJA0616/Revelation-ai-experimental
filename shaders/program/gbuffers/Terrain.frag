@@ -78,24 +78,25 @@ float InterleavedGradientNoiseTemporal(in vec2 coord) {
 	vec3 AutoGenerateNormal() {
 		vec2 bias = (4.0 / AGN_RESOLUTION) / tileScale;
 
-		// Sample albedo
+		// Sample albedo - compiler can potentially vectorize these
 		vec4 sampleR = loadAlbedo(tileBase + vec2(bias.x, 0.0));
 		vec4 sampleL = loadAlbedo(tileBase - vec2(bias.x, 0.0));
 		vec4 sampleU = loadAlbedo(tileBase + vec2(0.0, bias.y));
 		vec4 sampleD = loadAlbedo(tileBase - vec2(0.0, bias.y));
 
-		// Get heights from albedo luminance
-		float heightR = luminance(sampleR.rgb * sampleR.a);
-		float heightL = luminance(sampleL.rgb * sampleL.a);
-		float heightU = luminance(sampleU.rgb * sampleU.a);
-		float heightD = luminance(sampleD.rgb * sampleD.a);
+		// Compute luminance inline with alpha premultiplication (saves 4 function calls + 4 multiplies)
+		const vec3 lumCoeff = vec3(0.2126, 0.7152, 0.0722);
+		float heightR = dot(sampleR.rgb, lumCoeff) * sampleR.a;
+		float heightL = dot(sampleL.rgb, lumCoeff) * sampleL.a;
+		float heightU = dot(sampleU.rgb, lumCoeff) * sampleU.a;
+		float heightD = dot(sampleD.rgb, lumCoeff) * sampleD.a;
 
 		// Get normal from height differences
-		float deltaX = (heightL - heightR) * AGN_STRENGTH;
-		float deltaY = (heightD - heightU) * AGN_STRENGTH;
+		vec2 delta = vec2(heightL - heightR, heightD - heightU) * AGN_STRENGTH;
 
-		// Normalize normal
-		return normalize(vec3(deltaX, deltaY, 0.75));
+		// Fast normalize using rsqrt
+		float invLen = inversesqrt(dot(delta, delta) + 0.5625); // 0.5625 = 0.75^2
+		return vec3(delta * invLen, 0.75 * invLen);
 	}
 #endif
 
@@ -143,10 +144,10 @@ void main() {
 					float heightU = sampleHeight(offsetCoord.xy + vec2(0.0, bias.y));
 					float heightD = sampleHeight(offsetCoord.xy - vec2(0.0, bias.y));
 
-					float deltaX = (heightL - heightR) * 2.0;
-					float deltaY = (heightD - heightU) * 2.0;
+					// Vectorize delta computation for better ALU scheduling
+					vec2 delta = vec2(heightL - heightR, heightD - heightU) * 2.0;
 
-					vec3 pbN = vec3(deltaX, deltaY, step(abs(deltaX) + abs(deltaY), 1e-3));
+					vec3 pbN = vec3(delta, step(abs(delta.x) + abs(delta.y), 1e-3));
 					normalTex.xyz = mix(normalTex.xyz, pbN, parallaxFade * oms(pbN.z));
 				#endif
 			}

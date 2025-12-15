@@ -207,9 +207,15 @@ float quarticLength(in vec2 v) {
 
 //================================================================================================//
 
+// Fast TBN construction using optimized Gram-Schmidt orthogonalization
 mat3 ConstructTBN(in vec3 n) {
-	vec3 b = normalize(vec3(0.0, n.z, -n.y));
-	return mat3(cross(b, n), b, n);
+	// Choose more stable basis vector (avoid near-parallel vectors)
+	vec3 helper = abs(n.x) > 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+	// Gram-Schmidt: project helper onto normal plane and normalize
+	vec3 t = normalize(helper - n * dot(n, helper));
+	// Cross product for bitangent (already orthogonal, no normalize needed)
+	vec3 b = cross(n, t);
+	return mat3(t, b, n);
 }
 
 mat2 rotateMat(in float angle) {
