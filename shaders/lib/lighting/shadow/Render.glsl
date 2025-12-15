@@ -169,7 +169,7 @@ float ScreenSpaceShadow(in vec3 rayPos, in vec3 viewPos, in float dither, in flo
 
 	// Adaptive sample count for screen-space shadows based on view distance
 	float viewFactor = clamp(1.0 - length(viewPos) / shadowDistance, 0.2, 1.0);
-	uint ssSamples = max(1u, uint(float(max(1, SCREEN_SPACE_SHADOWS_SAMPLES)) * viewFactor));
+	uint ssSamples = max(1u, uint(float(SCREEN_SPACE_SHADOWS_SAMPLES) * viewFactor));
 	vec3 rayStep = rayDir * (0.05 / float(ssSamples));
 	rayPos += (dither + 0.5) * rayStep;
 
