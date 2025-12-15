@@ -35,6 +35,8 @@ out vec3 finalOut;
 
 #include "/lib/universal/Random.glsl"
 
+#include "/lib/post/LensFlare.glsl"
+
 // Contrast Adaptive Sharpening (CAS)
 // Reference: Lou Kramer, FidelityFX CAS, AMD Developer Day 2019,
 // https://gpuopen.com/wp-content/uploads/2019/07/FidelityFX-CAS.pptx
@@ -95,6 +97,7 @@ void HistogramDisplay(inout vec3 color, in ivec2 texel) {
 //======// Main //================================================================================//
 void main() {
     ivec2 screenTexel = ivec2(gl_FragCoord.xy);
+	vec2 screenCoord = gl_FragCoord.xy * viewPixelSize;
 
 	#ifdef DEBUG_BLOOM_TILES
 		finalOut = texelFetch(colortex4, screenTexel, 0).rgb;
@@ -104,6 +107,12 @@ void main() {
 		} else {
 			finalOut = textureCatmullRomFast(colortex8, gl_FragCoord.xy * viewPixelSize * MC_RENDER_QUALITY).rgb;
 		}
+	#endif
+
+	// Add lens flare effect
+	#if defined LENS_FLARE || defined LENS_GLARE
+		vec3 sunlightColor = global.light.sunRadiance * SKY_SPECTRAL_RADIANCE_TO_LUMINANCE;
+		finalOut += CalculateLensFlare(screenCoord, sunlightColor, sunVisibility);
 	#endif
 
 	// Text display

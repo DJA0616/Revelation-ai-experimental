@@ -47,6 +47,7 @@ screen.DoF=DoF
 screen.TAA=TAA
 screen.MotionBlur=Motion Blur
 screen.Bloom=Bloom
+screen.LensEffects=Lens Effects
 screen.Exposure=Exposure
 screen.Vignette=Vignette
 screen.Color=Color
@@ -344,6 +345,11 @@ option.BLOOM_INTENSITY=Bloom Intensity
 option.BLOOM_BLUR_SAMPLES=Bloom Blur Samples
 option.BLOOMY_FOG=Bloomy Fog
 option.BLOOMY_FOG_INTENSITY=Bloomy Fog Intensity
+
+option.LENS_FLARE=Lens Flare
+option.LENS_FLARE_BRIGHTNESS=Lens Flare Brightness
+option.LENS_GLARE=Lens Glare
+option.LENS_GLARE_BRIGHTNESS=Lens Glare Brightness
 
 option.EXPOSURE_MODE=Exposure Mode
 value.EXPOSURE_MODE.MANUAL=Manual
