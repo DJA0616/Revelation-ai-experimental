@@ -348,8 +348,11 @@ option.BLOOMY_FOG_INTENSITY=Bloomy Fog Intensity
 
 option.LENS_FLARE=Lens Flare
 option.LENS_FLARE_BRIGHTNESS=Lens Flare Brightness
+option.LENS_FLARE_SATURATION=Lens Flare Saturation
+option.LENS_FLARE_RAINBOW=Lens Flare Rainbow Effect
 option.LENS_GLARE=Lens Glare
 option.LENS_GLARE_BRIGHTNESS=Lens Glare Brightness
+option.LENS_GLARE_SATURATION=Lens Glare Saturation
 
 option.EXPOSURE_MODE=Exposure Mode
 value.EXPOSURE_MODE.MANUAL=Manual

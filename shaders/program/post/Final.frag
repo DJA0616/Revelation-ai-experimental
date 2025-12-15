@@ -111,8 +111,7 @@ void main() {
 
 	// Add lens flare effect
 	#if defined LENS_FLARE || defined LENS_GLARE
-		vec3 sunlightColor = global.light.sunRadiance * SKY_SPECTRAL_RADIANCE_TO_LUMINANCE;
-		finalOut += CalculateLensFlare(screenCoord, sunlightColor, sunVisibility);
+		finalOut += CalculateLensFlare(screenCoord);
 	#endif
 
 	// Text display
