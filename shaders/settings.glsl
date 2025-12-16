@@ -292,6 +292,12 @@ const ivec2 skyMapRes = ivec2(256, 256);
 	#define LENS_FLARE_SATURATION 1.2 // Color saturation of the lens flare. [0.0 0.2 0.4 0.6 0.8 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0]
 	#define LENS_FLARE_RAINBOW 1.5 // Rainbow/chromatic effect intensity. [0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 5.0]
 	
+	#define DIRTY_LENS // Enables dirty lens effect on bloom and lens flares
+	#define DIRTY_LENS_INTENSITY 0.5 // Intensity of the dirt overlay. [0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.5 2.0]
+	#define DIRTY_LENS_SCALE 1.0 // Scale of dirt pattern. [0.5 0.75 1.0 1.25 1.5 2.0 2.5 3.0 4.0]
+	#define DIRTY_LENS_THRESHOLD 0.5 // Brightness threshold for dirt visibility. [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0]
+	// #define DIRTY_LENS_USE_TEXTURE // Use custom dirt texture instead of procedural (place LensDirt.png in textures folder)
+	
 	// #define LENS_BLOOM_FLARE // Screen-space bloom flares - creates lens effects from all bright areas on screen
 	#define LENS_BLOOM_THRESHOLD 2.0 // Brightness threshold for bloom flares. [0.5 1.0 1.5 2.0 2.5 3.0 4.0 5.0 7.0 10.0]
 	#define LENS_BLOOM_INTENSITY 0.5 // Intensity of bloom-based lens flares. [0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 1.0 1.2 1.5 2.0]

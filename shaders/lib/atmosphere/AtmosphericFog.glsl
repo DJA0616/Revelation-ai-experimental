@@ -129,6 +129,8 @@ mat2x3 RaymarchAtmosphericFog(in vec3 worldPos, in float dither, in bool skyMask
         const float sampleShadow = 1.0;
     #else
 		vec3 shadowScreenPos = DistortShadowSpace(shadowPos) * 0.5 + 0.5;
+		// Apply small bias to prevent volumetric fog shadow artifacts
+		shadowScreenPos.z -= 2e-5;
 		#ifdef COLORED_VOLUMETRIC_FOG
 			vec3 sampleShadow = vec3(1.0);
 			if (saturate(shadowScreenPos) == shadowScreenPos) {

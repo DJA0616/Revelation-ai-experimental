@@ -432,6 +432,15 @@ option.BLOOM_BLUR_SAMPLES=模糊采样数
 option.BLOOMY_FOG=泛光雾
 option.BLOOMY_FOG_INTENSITY=泛光雾强度
 
+option.DIRTY_LENS=脏镜头
+option.DIRTY_LENS.comment=模拟相机镜头上的灰尘、污渍和划痕，在明亮光线下变得可见。
+option.DIRTY_LENS_INTENSITY=污垢强度
+option.DIRTY_LENS_INTENSITY.comment=污垢效果的明显程度。
+option.DIRTY_LENS_SCALE=污垢大小
+option.DIRTY_LENS_SCALE.comment=灰尘颗粒和污渍的大小。
+option.DIRTY_LENS_THRESHOLD=可见阈值
+option.DIRTY_LENS_THRESHOLD.comment=污垢变得可见所需的最小亮度。
+
 option.LENS_BLOOM_FLARE=泛光镜头光晕
 option.LENS_BLOOM_FLARE.comment=响应屏幕上所有明亮区域的屏幕空间镜头光晕。
 option.LENS_BLOOM_THRESHOLD=亮度阈值

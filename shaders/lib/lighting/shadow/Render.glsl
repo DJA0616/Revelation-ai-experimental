@@ -206,7 +206,10 @@ vec3 PercentageCloserFilter(in vec3 shadowScreenPos, in vec3 worldPos, in float 
 vec3 CalculatePCSS(in vec3 worldPos, in vec3 normalOffset, in float dither, in float sssAmount) {
 	float distortionFactor;
 	vec3 shadowScreenPos = WorldToShadowScreenSpace(worldPos + normalOffset, distortionFactor);
-	shadowScreenPos.z -= 3e-8 * (1.0 + dither) * shadowProjectionInverse[1].y * distortionFactor;
+	// Shadow depth bias: compensate for the 0.2 z-scale in shadow distortion
+	// Base bias + distance-dependent term + dithered offset to reduce banding
+	float shadowBias = 4e-5 * (1.0 + distortionFactor) + 2e-6 * length(worldPos);
+	shadowScreenPos.z -= shadowBias * (0.5 + dither * 0.5);
 
 	dither *= TAU;
 

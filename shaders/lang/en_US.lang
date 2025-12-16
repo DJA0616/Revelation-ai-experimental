@@ -468,6 +468,15 @@ value.LENS_OCCLUSION_QUALITY.16.0=Very High (16 samples)
 value.LENS_OCCLUSION_QUALITY.24.0=Ultra (24 samples)
 value.LENS_OCCLUSION_QUALITY.32.0=Extreme (32 samples)
 
+option.DIRTY_LENS=Dirty Lens
+option.DIRTY_LENS.comment=Simulates dust, smudges, and scratches on the camera lens that become visible with bright light.
+option.DIRTY_LENS_INTENSITY=Dirt Intensity
+option.DIRTY_LENS_INTENSITY.comment=How prominent the dirt effect appears.
+option.DIRTY_LENS_SCALE=Dirt Scale
+option.DIRTY_LENS_SCALE.comment=Size of dirt particles and smudges.
+option.DIRTY_LENS_THRESHOLD=Visibility Threshold
+option.DIRTY_LENS_THRESHOLD.comment=Minimum brightness required for dirt to become visible.
+
 option.LENS_BLOOM_FLARE=Bloom Lens Flare
 option.LENS_BLOOM_FLARE.comment=Screen-space lens flare that responds to all bright areas on screen.
 option.LENS_BLOOM_THRESHOLD=Bloom Threshold

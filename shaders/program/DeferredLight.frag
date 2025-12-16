@@ -230,7 +230,9 @@ void main() {
 
 			// PCSS
         	if (distanceFade < EPS) {
-				vec3 normalOffset = flatNormal * (approxSqrt(worldDistSquared) * 2e-3 + 2e-2) * (2.0 - saturate(NdotL));
+				// Normal offset to prevent shadow acne: scales with distance and steeper at grazing angles
+				float normalOffsetScale = (sqrt(worldDistSquared) * 3e-3 + 3e-2) * (2.0 - saturate(NdotL));
+				vec3 normalOffset = flatNormal * normalOffsetScale;
 				shadow = CalculatePCSS(worldPos, normalOffset, dither, sssAmount);
 			}
 

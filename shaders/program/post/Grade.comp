@@ -43,6 +43,7 @@ uniform sampler2D colortex6; // Rain alpha
 uniform sampler2D colortex12; // Bloomy fog mask
 
 uniform sampler2D skyMapTex;
+uniform sampler2D noisetex; // Noise texture for dirty lens
 
 uniform float aspectRatio;
 uniform float rainStrength;
@@ -65,6 +66,111 @@ const vec2 bloomTileOffset[7] = vec2[7](
 	vec2(0.3281, 0.6563)
 );
 
+//================================================================================================//
+// Dirty Lens Effect - Simulates dust, smudges, and scratches on camera lens
+//================================================================================================//
+
+#ifdef DIRTY_LENS
+
+// Procedural dirt/dust pattern generation
+float ProceduralDirtNoise(vec2 uv) {
+	vec2 coord = uv * 8.0 * DIRTY_LENS_SCALE;
+	
+	float noise = 0.0;
+	float amplitude = 1.0;
+	float frequency = 1.0;
+	
+	for (int i = 0; i < 4; i++) {
+		vec2 sampleCoord = coord * frequency;
+		float n = texture(noisetex, sampleCoord * 0.1).r;
+		noise += n * amplitude;
+		amplitude *= 0.5;
+		frequency *= 2.0;
+	}
+	
+	return noise * 0.25;
+}
+
+// Generate dust spots (circular particles)
+float GenerateDustSpots(vec2 uv) {
+	vec2 coord = uv * 6.0 * DIRTY_LENS_SCALE;
+	vec2 cell = floor(coord);
+	vec2 local = fract(coord);
+	
+	float spots = 0.0;
+	
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 neighbor = vec2(float(x), float(y));
+			vec2 cellCoord = cell + neighbor;
+			
+			vec2 randomOffset = texture(noisetex, cellCoord * 0.05).rg;
+			float randomSize = texture(noisetex, cellCoord * 0.07).b * 0.3 + 0.05;
+			
+			vec2 spotCenter = neighbor + randomOffset;
+			float dist = length(local - spotCenter);
+			
+			float spot = 1.0 - smoothstep(0.0, randomSize, dist);
+			spots = max(spots, spot * randomSize * 3.0);
+		}
+	}
+	
+	return spots;
+}
+
+// Generate smudge/fingerprint patterns
+float GenerateSmudges(vec2 uv) {
+	vec2 coord = uv * 3.0 * DIRTY_LENS_SCALE;
+	
+	float smudge = texture(noisetex, coord * 0.15).r;
+	smudge *= texture(noisetex, coord * 0.08 + 0.5).g;
+	
+	float streak = texture(noisetex, vec2(coord.x * 0.3, coord.y * 0.05)).r;
+	smudge = mix(smudge, streak, 0.3);
+	
+	return smudge * smudge * 0.5;
+}
+
+// Main dirty lens mask generation
+vec3 CalculateDirtyLensMask(vec2 screenCoord) {
+	vec2 centered = screenCoord - 0.5;
+	
+	float dirtMask = 0.0;
+	dirtMask += GenerateDustSpots(screenCoord) * 0.7;
+	dirtMask += ProceduralDirtNoise(screenCoord) * 0.4;
+	dirtMask += GenerateSmudges(screenCoord) * 0.3;
+	
+	float vignetteWeight = smoothstep(0.0, 0.7, length(centered));
+	dirtMask = mix(dirtMask * 0.5, dirtMask, vignetteWeight);
+	
+	dirtMask = saturate(dirtMask) * DIRTY_LENS_INTENSITY;
+	
+	vec3 dirtColor = vec3(1.0, 0.95, 0.9) * dirtMask;
+	
+	return dirtColor;
+}
+
+// Apply dirty lens effect to bloom
+vec3 ApplyDirtyLens(vec3 bloom, vec2 screenCoord) {
+	float bloomBrightness = dot(bloom, vec3(0.299, 0.587, 0.114));
+	
+	if (bloomBrightness < DIRTY_LENS_THRESHOLD * 0.1) {
+		return bloom;
+	}
+	
+	vec3 dirtMask = CalculateDirtyLensMask(screenCoord);
+	
+	float visibility = smoothstep(DIRTY_LENS_THRESHOLD * 0.1, DIRTY_LENS_THRESHOLD, bloomBrightness);
+	
+	vec3 dirtyBloom = bloom + bloom * dirtMask * visibility;
+	
+	return dirtyBloom;
+}
+
+#endif // DIRTY_LENS
+
+//================================================================================================//
+
 void CombineBloomAndFog(inout vec3 scene, in ivec2 texel, in float exposure) {
 	vec3 bloomData = vec3(0.0);
 	vec2 screenCoord = texelToUv(texel);
@@ -85,6 +191,11 @@ void CombineBloomAndFog(inout vec3 scene, in ivec2 texel, in float exposure) {
 	}
 
 	bloomData *= rcp(sumWeight);
+
+	// Apply dirty lens effect to bloom
+	#ifdef DIRTY_LENS
+		bloomData = ApplyDirtyLens(bloomData, screenCoord);
+	#endif
 
 	float bloomIntensity = BLOOM_INTENSITY * 0.1;
 	bloomIntensity /= exposure + 1.0;
