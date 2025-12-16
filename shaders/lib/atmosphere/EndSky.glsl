@@ -64,6 +64,36 @@ float GetEndTimeFactor() {
 	#endif
 }
 
+// Check if the black hole is occluded by the End planet
+// Returns 0.0 if fully occluded, 1.0 if fully visible
+float GetEndPlanetOcclusion(vec3 rayDir) {
+	const float Rground = 20e6;
+	vec3 eye = vec3(0.0, Rground + 15e6, 0.0);
+	
+	float timeFactor = GetEndTimeFactor();
+	
+	// Planet rotation (must match RenderEndPlanet)
+	float angleX = -1.57079633 + (0.2 * sin(timeFactor + 3.0) - 0.1);
+	float angleY = timeFactor;
+	
+	mat3 eyeRotationMatrixX = mat3(1.0, 0.0, 0.0, 0.0, cos(angleX), -sin(angleX), 0.0, sin(angleX), cos(angleX));
+	mat3 eyeRotationMatrixY = mat3(cos(angleY), 0.0, sin(angleY), 0.0, 1.0, 0.0, -sin(angleY), 0.0, cos(angleY));
+	mat3 eyeRotationMatrix = eyeRotationMatrixX * eyeRotationMatrixY;
+	
+	// Transform ray direction to planet's local space
+	vec3 localRayDir = eyeRotationMatrix * rayDir;
+	
+	// Check intersection with planet sphere
+	vec2 intersection = RaySphereIntersection(eye, localRayDir, Rground);
+	
+	// If ray intersects planet (intersection.y > 0 means valid hit in front)
+	if (intersection.y > 0.0 && intersection.x > 0.0) {
+		return 0.0; // Occluded by planet
+	}
+	
+	return 1.0; // Not occluded
+}
+
 // Planet shadow factor (visibility based on orbit position)
 float GetPlanetShadow(float timeFactor) {
 	return smoothstep(0.62, 0.35, timeFactor) + smoothstep(1.6, 1.87, timeFactor);
@@ -267,7 +297,7 @@ void RenderEndPlanet(inout vec3 color, vec3 eye, vec3 rayDir, float timeFactor, 
 
 		const vec3 surfaceAlbedo = vec3(0.98, 0.87, 0.55) * 0.96;
 		surface = PlanetPPSS(surfaceAlbedo, surfaceNormal, -rayDir, lightDir);
-		surface *= 0.4; // Weaker diffuse for End
+		surface *= 50; // Brighter diffuse for End planet
 
 		// Ring shadow on planet
 		vec3 origin = ringOrigin + surfacePos / Rground;

@@ -211,8 +211,50 @@ vec3 CalculateLensFlare(vec2 screenCoord) {
 		float bhCosAlt = cos(bhAltitude);
 		vec3 blackHoleDir = normalize(vec3(cos(bhAzimuth) * bhCosAlt, sin(bhAltitude), sin(bhAzimuth) * bhCosAlt));
 		
+		// Check if black hole is occluded by the End planet
+		// Planet parameters must match EndSky.glsl RenderEndPlanet
+		float endPlanetOcclusion = 1.0;
+		{
+			const float Rground = 20e6;
+			vec3 eye = vec3(0.0, Rground + 15e6, 0.0);
+			
+			// Planet animation time factor
+			#if END_MANUAL_PLANET_CYCLE >= 0
+				float timeFactor = fract(float(END_MANUAL_PLANET_CYCLE) / 360.0 + 0.282) * TAU;
+			#else
+				float timeFactor = fract(frameTimeCounter * ((1.0 / 60.0) / END_PLANET_CYCLE) + 0.282) * TAU;
+			#endif
+			
+			// Planet rotation (must match RenderEndPlanet)
+			float angleX = -1.57079633 + (0.2 * sin(timeFactor + 3.0) - 0.1);
+			float angleY = timeFactor;
+			
+			mat3 eyeRotationMatrixX = mat3(1.0, 0.0, 0.0, 0.0, cos(angleX), -sin(angleX), 0.0, sin(angleX), cos(angleX));
+			mat3 eyeRotationMatrixY = mat3(cos(angleY), 0.0, sin(angleY), 0.0, 1.0, 0.0, -sin(angleY), 0.0, cos(angleY));
+			mat3 eyeRotationMatrix = eyeRotationMatrixX * eyeRotationMatrixY;
+			
+			// Transform black hole direction to planet's local space
+			vec3 localRayDir = eyeRotationMatrix * blackHoleDir;
+			
+			// Ray-sphere intersection for planet occlusion
+			vec3 L = -eye;
+			float b = dot(localRayDir, L);
+			float c = dot(L, L) - Rground * Rground;
+			float discriminant = b * b - c;
+			
+			if (discriminant > 0.0) {
+				float t = b - sqrt(discriminant);
+				if (t > 0.0) {
+					endPlanetOcclusion = 0.0; // Occluded by planet
+				}
+			}
+		}
+		
+		// If planet is occluding, early out
+		if (endPlanetOcclusion < 0.001) return vec3(0.0);
+		
 		bool isMoon = false;
-		float intensityMult = 2.0; // Bright lens flare for black hole
+		float intensityMult = 2.0 * endPlanetOcclusion; // Bright lens flare for black hole, modulated by planet occlusion
 		
 		// Use blackbody radiation color matching accretion disc temperature
 		vec3 colorTint = vec3(1.0, 0.75, 0.5); // Warm orange glow
@@ -246,9 +288,14 @@ vec3 CalculateLensFlare(vec2 screenCoord) {
 
 	float fovFactor = max(gbufferProjection[1][1], 2.0);
 	
-	// Scale occlusion sampling radius by sun's angular size
-	// Sun's angular diameter is ~0.53 degrees, scale appropriately to screen space
-	float occlusionRadius = 0.004 / fovFactor; // Smaller radius, inversely scaled by FOV
+	// Scale occlusion sampling radius
+	#ifdef WORLD_THE_END
+		// For the End, use black hole radius (scaled to screen space)
+		float occlusionRadius = (END_BLACKHOLE_RADIUS * 0.002) / fovFactor;
+	#else
+		// Sun's angular diameter is ~0.53 degrees, scale appropriately to screen space
+		float occlusionRadius = 0.004 / fovFactor; // Smaller radius, inversely scaled by FOV
+	#endif
 	
 	// Check if light source is occluded by geometry
 	float lightOcclusion = GetSunOcclusionWithRadius(lightScreenPos, occlusionRadius);
