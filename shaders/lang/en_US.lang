@@ -127,6 +127,32 @@ suffix.END_MANUAL_PLANET_CYCLE=°
 option.END_EXPOSURE_BIAS=End Exposure Bias
 option.END_EXPOSURE_BIAS.comment=Adjusts auto-exposure specifically for The End dimension. Negative values prevent over-brightening when looking at bright areas.
 
+# Advanced Black Hole Effects
+option.END_GRAVITATIONAL_LENSING=Gravitational Lensing
+option.END_GRAVITATIONAL_LENSING.comment=Enables distortion of background stars around the black hole due to spacetime curvature.
+
+option.END_LENSING_STRENGTH=Lensing Strength
+option.END_LENSING_STRENGTH.comment=Intensity of gravitational lensing distortion. Higher values = more pronounced star warping.
+
+option.END_PHOTON_SPHERE=Photon Sphere
+option.END_PHOTON_SPHERE.comment=Enables the photon sphere (Einstein ring) - a bright ring where light orbits the black hole.
+
+option.END_PHOTON_SPHERE_BRIGHTNESS=Photon Sphere Brightness
+option.END_PHOTON_SPHERE_BRIGHTNESS.comment=Brightness of the photon sphere ring effect.
+
+option.END_ISCO_ENABLED=ISCO Gap
+option.END_ISCO_ENABLED.comment=Enables the ISCO (Innermost Stable Circular Orbit) dark gap between the event horizon and the brightest part of the accretion disc.
+
+option.END_ISCO_RADIUS=ISCO Radius
+option.END_ISCO_RADIUS.comment=Radius of the ISCO gap relative to the event horizon. Real black holes have ISCO at ~3x Schwarzschild radius.
+suffix.END_ISCO_RADIUS=x
+
+option.END_RELATIVISTIC_BEAMING=Relativistic Beaming
+option.END_RELATIVISTIC_BEAMING.comment=Enables relativistic beaming (headlight effect) - the approaching side of the disc appears significantly brighter.
+
+option.END_BEAMING_STRENGTH=Beaming Strength
+option.END_BEAMING_STRENGTH.comment=Intensity of the relativistic beaming effect. Higher values = more contrast between approaching and receding sides.
+
 # Clouds
 option.CLOUDS=Clouds
 option.CLOUD_TAAU_ENABLED=Temporal Upsampling
@@ -306,8 +332,21 @@ option.NORMAL_MAPPING=Normal Mapping
 option.SPECULAR_MAPPING=Specular Mapping
 
 option.AUTO_GENERATED_NORMAL=Auto Generated Normal
+option.AUTO_GENERATED_NORMAL.comment=Generates normal maps from albedo texture luminance. Useful when resource pack lacks normal maps.
 option.AGN_RESOLUTION=AGN Resolution
+option.AGN_RESOLUTION.comment=Sampling resolution for auto-generated normals. Higher = more detail but slower.
 option.AGN_STRENGTH=AGN Strength
+option.AGN_STRENGTH.comment=Intensity of auto-generated normal mapping effect.
+
+option.AUTO_GENERATED_POM=Auto Generated POM
+option.AUTO_GENERATED_POM.comment=Generates height/parallax maps from albedo texture luminance. Adds 3D depth to surfaces without resource pack POM support.
+option.AGP_DEPTH=AGP Depth
+option.AGP_DEPTH.comment=Depth of auto-generated parallax effect. Higher = more pronounced 3D effect.
+suffix.AGP_DEPTH=m
+option.AGP_RESOLUTION=AGP Resolution
+option.AGP_RESOLUTION.comment=Sampling resolution for auto-generated height. Higher = more detail but slower.
+option.AGP_INVERT=AGP Invert Height
+option.AGP_INVERT.comment=Inverts the height interpretation. When enabled, dark areas are treated as high and bright areas as low.
 
 option.PARALLAX=Parallax Occlusion Mapping
 option.PARALLAX_SHADOW=Parallax Shadow

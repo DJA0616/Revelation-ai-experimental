@@ -23,7 +23,7 @@ out vec2 texCoord;
 out vec2 lightmap;
 flat out uint materialID;
 
-#if defined PARALLAX || defined AUTO_GENERATED_NORMAL
+#if defined PARALLAX || defined AUTO_GENERATED_NORMAL || defined AUTO_GENERATED_POM
 	out vec2 tileBase;
 	flat out vec2 tileScale;
 	flat out vec2 tileOffset;
@@ -117,7 +117,7 @@ void main() {
 		if (materialID < 1u && maxOf(abs(vaNormal)) < 0.99) materialID = 1003u;
 	#endif
 
-	#if defined PARALLAX || defined AUTO_GENERATED_NORMAL
+	#if defined PARALLAX || defined AUTO_GENERATED_NORMAL || defined AUTO_GENERATED_POM
 		vec2 minMidCoord = texCoord - mc_midTexCoord;
 		tileBase = signI(minMidCoord) * 0.5 + 0.5;
 		tileScale = abs(minMidCoord) * 2.0;

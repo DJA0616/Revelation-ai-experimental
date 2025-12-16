@@ -39,6 +39,16 @@ const ivec2 skyMapRes = ivec2(256, 256);
 	#define END_ACCRETION_DISC_ANGLE 8.5 // Viewing angle (pitch). [-20.0 -15.0 -12.0 -10.0 -8.5 -8.0 -6.0 -4.0 -2.0 0.0 2.0 4.0 6.0 8.0 8.5 10.0 12.0 15.0 20.0]
 	#define END_BLACKHOLE_QUALITY 0 // [0 1]
 	#define END_EXPOSURE_BIAS -0.5 // Auto-exposure bias for the End dimension (prevents over-brightening). [-2.0 -1.5 -1.0 -0.8 -0.6 -0.5 -0.4 -0.3 -0.2 -0.1 0.0 0.1 0.2 0.3]
+	
+	/* Advanced Black Hole Effects */
+	#define END_GRAVITATIONAL_LENSING // Enables gravitational lensing effect (star distortion around black hole)
+	#define END_LENSING_STRENGTH 1.0 // Gravitational lensing intensity. [0.25 0.5 0.75 1.0 1.25 1.5 2.0 2.5 3.0]
+	#define END_PHOTON_SPHERE // Enables photon sphere (Einstein ring effect at black hole edge)
+	#define END_PHOTON_SPHERE_BRIGHTNESS 2.0 // Photon sphere brightness. [0.5 1.0 1.5 2.0 2.5 3.0 4.0 5.0]
+	#define END_ISCO_ENABLED // Enables ISCO gap (dark region between event horizon and inner accretion disc)
+	#define END_ISCO_RADIUS 1.5 // ISCO radius multiplier (relative to event horizon). [1.2 1.3 1.4 1.5 1.6 1.8 2.0 2.5 3.0]
+	#define END_RELATIVISTIC_BEAMING // Enables relativistic beaming (approaching side of disc appears brighter)
+	#define END_BEAMING_STRENGTH 1.0 // Relativistic beaming intensity. [0.25 0.5 0.75 1.0 1.25 1.5 2.0]
 
 /* Clouds */
 	#define CLOUDS
@@ -192,6 +202,12 @@ const ivec2 skyMapRes = ivec2(256, 256);
 	#define AGN_STRENGTH 5.0 // Strength of auto generated normal. [0.2 0.5 0.7 1.0 1.5 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 13.0 14.0 15.0 16.0 17.0 18.0 19.0 20.0]
 	#define AGN_RESOLUTION 32.0 // Resolution of auto generated normal. [4.0 8.0 16.0 32.0 64.0 128.0 256.0 512.0 1024.0]
 
+/* Auto Generated POM */
+	// #define AUTO_GENERATED_POM // Enables auto generated height for parallax mapping
+	#define AGP_DEPTH 0.15 // Depth of auto generated parallax. [0.02 0.05 0.07 0.1 0.12 0.15 0.2 0.25 0.3 0.35 0.4 0.5 0.6 0.7 0.8 0.9 1.0]
+	#define AGP_RESOLUTION 64.0 // Resolution of auto generated height sampling. [8.0 16.0 32.0 64.0 128.0 256.0 512.0]
+	#define AGP_INVERT false // Invert height (dark=high, light=low). [true false]
+
 /* Parallax */
 	#define PARALLAX // Enables parallax mapping
 	#define PARALLAX_DEPTH_WRITE // Enables parallax depth write
@@ -234,9 +250,14 @@ const ivec2 skyMapRes = ivec2(256, 256);
 	#if !defined NORMAL_MAPPING
 		#undef PARALLAX
 		#undef AUTO_GENERATED_NORMAL
+		#undef AUTO_GENERATED_POM
 	#endif
 	#if defined AUTO_GENERATED_NORMAL
 		#undef PARALLAX
+		#undef AUTO_GENERATED_POM
+	#endif
+	#if defined AUTO_GENERATED_POM
+		#define PARALLAX
 	#endif
 
 //======// Post-Processing //=====================================================================//

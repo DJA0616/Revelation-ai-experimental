@@ -126,6 +126,32 @@ suffix.END_MANUAL_PLANET_CYCLE=°
 option.END_EXPOSURE_BIAS=末地曝光偏移
 option.END_EXPOSURE_BIAS.comment=为末地维度特别调整自动曝光。负值降低亮度，正值增加亮度。
 
+# 高级黑洞效果
+option.END_GRAVITATIONAL_LENSING=引力透镜
+option.END_GRAVITATIONAL_LENSING.comment=启用由于时空弯曲而导致的背景恒星在黑洞周围的扭曲效果。
+
+option.END_LENSING_STRENGTH=透镜强度
+option.END_LENSING_STRENGTH.comment=引力透镜扭曲的强度。数值越高 = 恒星变形越明显。
+
+option.END_PHOTON_SPHERE=光子球
+option.END_PHOTON_SPHERE.comment=启用光子球（爱因斯坦环）- 光线环绕黑洞轨道的明亮光环。
+
+option.END_PHOTON_SPHERE_BRIGHTNESS=光子球亮度
+option.END_PHOTON_SPHERE_BRIGHTNESS.comment=光子球环效果的亮度。
+
+option.END_ISCO_ENABLED=ISCO 间隙
+option.END_ISCO_ENABLED.comment=启用 ISCO（最内稳定圆轨道）- 事件视界与吸积盘最亮部分之间的暗区。
+
+option.END_ISCO_RADIUS=ISCO 半径
+option.END_ISCO_RADIUS.comment=ISCO 间隙相对于事件视界的半径。真实黑洞的 ISCO 约为史瓦西半径的3倍。
+suffix.END_ISCO_RADIUS=x
+
+option.END_RELATIVISTIC_BEAMING=相对论聚束
+option.END_RELATIVISTIC_BEAMING.comment=启用相对论聚束（头灯效应）- 吸积盘接近侧明显更亮。
+
+option.END_BEAMING_STRENGTH=聚束强度
+option.END_BEAMING_STRENGTH.comment=相对论聚束效果的强度。数值越高 = 接近侧与远离侧对比度越大。
+
 # Clouds
 option.CLOUDS=云
 option.CLOUD_TAAU_ENABLED=时域升采样
@@ -305,8 +331,21 @@ option.NORMAL_MAPPING=法线贴图支持
 option.SPECULAR_MAPPING=高光贴图支持
 
 option.AUTO_GENERATED_NORMAL=自动生成法线
+option.AUTO_GENERATED_NORMAL.comment=从反照率纹理亮度生成法线贴图。当资源包缺少法线贴图时很有用。
 option.AGN_RESOLUTION=分辨率
+option.AGN_RESOLUTION.comment=自动生成法线的采样分辨率。越高细节越多但越慢。
 option.AGN_STRENGTH=强度
+option.AGN_STRENGTH.comment=自动生成法线效果的强度。
+
+option.AUTO_GENERATED_POM=自动生成视差
+option.AUTO_GENERATED_POM.comment=从反照率纹理亮度生成高度/视差贴图。为没有POM支持的资源包添加3D深度效果。
+option.AGP_DEPTH=视差深度
+option.AGP_DEPTH.comment=自动生成视差效果的深度。越高3D效果越明显。
+suffix.AGP_DEPTH=m
+option.AGP_RESOLUTION=分辨率
+option.AGP_RESOLUTION.comment=自动生成高度的采样分辨率。越高细节越多但越慢。
+option.AGP_INVERT=反转高度
+option.AGP_INVERT.comment=反转高度解释。启用时，暗区域被视为高处，亮区域被视为低处。
 
 option.PARALLAX=视差
 option.PARALLAX_SHADOW=视差阴影

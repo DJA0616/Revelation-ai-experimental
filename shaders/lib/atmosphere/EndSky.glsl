@@ -181,17 +181,73 @@ float CurveToLinear(float c) {
 }
 
 //================================================================================================//
+// Gravitational Lensing
+//================================================================================================//
+
+// Apply gravitational lensing distortion to ray direction
+// Based on Einstein ring formula: deflection angle ~ 4GM/(c²b) where b is impact parameter
+vec3 ApplyGravitationalLensing(vec3 rayDir, vec3 blackHoleDir, float eventHorizonRadius) {
+	#ifndef END_GRAVITATIONAL_LENSING
+		return rayDir;
+	#endif
+	
+	// Impact parameter - perpendicular distance from ray to black hole center
+	float cosAngle = dot(rayDir, blackHoleDir);
+	float sinAngle = sqrt(max(0.0, 1.0 - cosAngle * cosAngle));
+	
+	// Angular distance from black hole center
+	float angularDistance = acos(clamp(cosAngle, -1.0, 1.0));
+	
+	// Schwarzschild radius (event horizon) defines the lensing strength
+	float schwarzschildRadius = eventHorizonRadius * 0.05; // Angular size of event horizon
+	
+	// Einstein ring radius is at sqrt(4GM/c²D) ~ proportional to sqrt of Schwarzschild radius
+	float einsteinRadius = schwarzschildRadius * 2.0 * END_LENSING_STRENGTH;
+	
+	// Deflection is strongest near the Einstein radius
+	// Using simplified gravitational lensing formula
+	if (angularDistance < einsteinRadius * 3.0 && angularDistance > schwarzschildRadius * 0.5) {
+		// Deflection angle calculation (simplified Schwarzschild lensing)
+		float impactParam = max(angularDistance, schwarzschildRadius * 0.6);
+		float deflection = (schwarzschildRadius * schwarzschildRadius * END_LENSING_STRENGTH) / (impactParam * impactParam);
+		deflection = min(deflection, 0.5); // Cap maximum deflection
+		
+		// Direction from black hole to ray (perpendicular component)
+		vec3 toRay = normalize(rayDir - blackHoleDir * cosAngle);
+		
+		// Apply radial deflection - rays bend toward the black hole
+		// This creates the characteristic "wrapping" of light around the black hole
+		vec3 deflectedDir = normalize(rayDir - toRay * deflection);
+		
+		// Smooth transition at the edges
+		float edgeFade = smoothstep(0.0, einsteinRadius * 0.5, angularDistance - schwarzschildRadius * 0.5);
+		edgeFade *= smoothstep(einsteinRadius * 3.0, einsteinRadius * 2.0, angularDistance);
+		
+		return normalize(mix(rayDir, deflectedDir, edgeFade));
+	}
+	
+	return rayDir;
+}
+
+//================================================================================================//
 // Star Rendering
 //================================================================================================//
 
 vec3 RenderEndStars(vec3 worldDir, vec3 lightDir) {
+	// Apply gravitational lensing to star positions
+	#ifdef END_GRAVITATIONAL_LENSING
+		vec3 lensedDir = ApplyGravitationalLensing(worldDir, lightDir, END_BLACKHOLE_RADIUS);
+	#else
+		vec3 lensedDir = worldDir;
+	#endif
+	
 	// Slowly rotate stars
 	float angleY = frameTimeCounter * 0.001;
 	mat3 eyeRotationMatrixY = mat3(cos(angleY), 0.0, sin(angleY), 
 	                                0.0, 1.0, 0.0, 
 	                                -sin(angleY), 0.0, cos(angleY));
 
-	worldDir = eyeRotationMatrixY * worldDir;
+	lensedDir = eyeRotationMatrixY * lensedDir;
 
 	const float scale = 384.0;
 	const float coverage = 0.007;
@@ -203,9 +259,9 @@ vec3 RenderEndStars(vec3 worldDir, vec3 lightDir) {
 	float cosine = dot(lightDir, vec3(0.0, 0.0, 1.0));
 	vec3 axis = cross(lightDir, vec3(0.0, 0.0, 1.0));
 	float cosecantSquared = 1.0 / dot(axis, axis);
-	worldDir = cosine * worldDir + cross(axis, worldDir) + (cosecantSquared - cosecantSquared * cosine) * dot(axis, worldDir) * axis;
+	lensedDir = cosine * lensedDir + cross(axis, lensedDir) + (cosecantSquared - cosecantSquared * cosine) * dot(axis, lensedDir) * axis;
 
-	vec3 p = worldDir * scale;
+	vec3 p = lensedDir * scale;
 	ivec3 i = ivec3(floor(p));
 	vec3 f = p - i;
 	float r = dot(f - 0.5, f - 0.5);
@@ -216,7 +272,18 @@ vec3 RenderEndStars(vec3 worldDir, vec3 lightDir) {
 	hash.y = 2.0 * hash.y - 4.0 * hash.y * hash.y + 3.0 * hash.y * hash.y * hash.y;
 
 	float c = linearstep(1.0 - coverage, 1.0, hash.x);
-	return (maxLuminance * linearstep(0.25, 0.0, r) * c * c) * Blackbody(mix(minTemperature, maxTemperature, hash.y));
+	vec3 starColor = (maxLuminance * linearstep(0.25, 0.0, r) * c * c) * Blackbody(mix(minTemperature, maxTemperature, hash.y));
+	
+	// Magnification effect near black hole (lensing brightens stars near the Einstein ring)
+	#ifdef END_GRAVITATIONAL_LENSING
+		float angularDist = acos(clamp(dot(worldDir, lightDir), -1.0, 1.0));
+		float einsteinRadius = END_BLACKHOLE_RADIUS * 0.1 * END_LENSING_STRENGTH;
+		float magnification = 1.0 + smoothstep(einsteinRadius * 2.0, einsteinRadius * 0.8, angularDist) * 
+		                            smoothstep(einsteinRadius * 0.3, einsteinRadius * 0.5, angularDist) * 2.0;
+		starColor *= magnification;
+	#endif
+	
+	return starColor;
 }
 
 //================================================================================================//
@@ -400,6 +467,53 @@ float Get3DNoiseEnd(vec3 pos) {
 }
 
 //================================================================================================//
+// Photon Sphere (Einstein Ring)
+//================================================================================================//
+
+// Render the photon sphere - where light orbits the black hole
+// This appears as a bright ring at the photon sphere radius (1.5x Schwarzschild radius)
+vec3 RenderPhotonSphere(vec3 rayDir, vec3 lightDir, float eventHorizon) {
+	#ifndef END_PHOTON_SPHERE
+		return vec3(0.0);
+	#endif
+	
+	// Photon sphere is at 1.5x the Schwarzschild radius (event horizon)
+	float photonSphereRadius = eventHorizon * 1.5;
+	
+	// Angular distance from black hole center
+	float cosAngle = dot(rayDir, lightDir);
+	float angularDist = acos(clamp(cosAngle, -1.0, 1.0));
+	
+	// Convert to "radial" distance in screen space (approximate)
+	float screenRadius = sin(angularDist);
+	
+	// Photon sphere angular size
+	float photonAngularSize = photonSphereRadius * 0.03; // Scale factor for visibility
+	
+	// Ring shape - sharp falloff on both sides
+	float ringCenter = photonAngularSize;
+	float ringWidth = photonAngularSize * 0.15;
+	
+	// Create sharp ring at photon sphere
+	float ring = exp(-pow((angularDist - ringCenter) / ringWidth, 2.0));
+	
+	// Add secondary "inner shadow" ring just inside photon sphere
+	float innerRing = exp(-pow((angularDist - ringCenter * 0.7) / (ringWidth * 0.8), 2.0)) * 0.5;
+	
+	// Combine rings
+	float photonRing = ring + innerRing;
+	
+	// Color - bluish-white hot glow (very high temperature)
+	vec3 photonColor = Blackbody(12000.0) * photonRing * END_PHOTON_SPHERE_BRIGHTNESS * 0.3;
+	
+	// Add subtle chromatic variation around the ring
+	float azimuth = atan(rayDir.z - lightDir.z * cosAngle, rayDir.x - lightDir.x * cosAngle);
+	photonColor *= 1.0 + 0.2 * sin(azimuth * 4.0 + frameTimeCounter * 0.5);
+	
+	return max(photonColor, vec3(0.0));
+}
+
+//================================================================================================//
 // Black Hole and Accretion Disc
 //================================================================================================//
 
@@ -452,6 +566,14 @@ void RenderBlackHoleAccretionDisc(inout vec3 color, vec3 rayDir, vec3 lightDir, 
 		vec3 discColor = vec3(0.827, 0.994, 1.566) * (bloomDisc * 0.1 * END_BLACKHOLE_BRIGHTNESS);
 
 		float discGradient = saturate(1.09 - r * 0.15);
+		
+		// ISCO (Innermost Stable Circular Orbit) gap - dark region near event horizon
+		// In real black holes, no stable orbits exist inside ISCO (~3x Schwarzschild radius for non-spinning)
+		#ifdef END_ISCO_ENABLED
+			float iscoRadius = eventHorizon * END_ISCO_RADIUS;
+			float iscoFade = smoothstep(eventHorizon * 0.8, iscoRadius, r);
+			discGradient *= iscoFade;
+		#endif
 
 		float thickness = 1.0 - (abs(h) / discGradient) * 20.0;
 		float baseDensity = CurveToLinear(discGradient) * (1.0 - discGradient) * 12.207;
@@ -494,6 +616,27 @@ void RenderBlackHoleAccretionDisc(inout vec3 color, vec3 rayDir, vec3 lightDir, 
 			// Pure blackbody radiation with user brightness control
 			vec3 glow = Blackbody(glowTemperature) * glowStrength * (END_BLACKHOLE_BRIGHTNESS);
 			glow *= phase * (END_DOPPLER_STRENGTH * 1.5) + 1.0;
+			
+			// Relativistic beaming - approaching side of disc is significantly brighter
+			// This is separate from Doppler shift and represents the focusing of light
+			// due to relativistic motion (headlight effect)
+			#ifdef END_RELATIVISTIC_BEAMING
+				// Calculate velocity direction relative to viewer
+				// Material orbits counter-clockwise when viewed from above
+				float orbitalVelocity = 0.6; // Fraction of speed of light at inner disc
+				float velocityFactor = orbitalVelocity / (r * 0.5 + 0.5); // Faster closer to center
+				velocityFactor = min(velocityFactor, 0.9); // Cap at 90% speed of light
+				
+				// Beaming factor - approaching side (positive phase) is brighter
+				// Using simplified relativistic beaming formula: I_obs = I_emit * D^(3+alpha)
+				// where D is the Doppler factor
+				float dopplerFactor = 1.0 / (1.0 - velocityFactor * phase);
+				float beamingPower = 2.0 + END_BEAMING_STRENGTH; // Exponent for beaming
+				float beaming = pow(max(dopplerFactor, 0.3), beamingPower);
+				beaming = mix(1.0, beaming, END_BEAMING_STRENGTH);
+				
+				glow *= beaming;
+			#endif
 
 			#if END_BLACKHOLE_QUALITY == 0
 				float stepTransmittance = exp2(-density * 16.0); // Denser for dusty look
@@ -566,8 +709,13 @@ vec3 RenderEndSky(vec3 worldDir, float dither) {
 	float planetShadow = GetPlanetShadow(timeFactor);
 	vec3 lightDir = GetEndLightDirection();
 
-	// Render stars first
+	// Render stars first (with gravitational lensing if enabled)
 	color += RenderEndStars(worldDir, lightDir);
+	
+	// Render photon sphere (Einstein ring effect)
+	#ifdef END_PHOTON_SPHERE
+		color += RenderPhotonSphere(worldDir, lightDir, END_BLACKHOLE_RADIUS);
+	#endif
 
 	// Render black hole and accretion disc
 	RenderBlackHoleAccretionDisc(color, worldDir, lightDir, dither);

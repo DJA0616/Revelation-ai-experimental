@@ -29,7 +29,7 @@ in vec2 texCoord;
 in vec2 lightmap;
 flat in uint materialID;
 
-#if defined PARALLAX || defined AUTO_GENERATED_NORMAL
+#if defined PARALLAX || defined AUTO_GENERATED_NORMAL || defined AUTO_GENERATED_POM
 	in vec2 tileBase;
 	flat in vec2 tileScale;
 	flat in vec2 tileOffset;
@@ -74,7 +74,7 @@ float InterleavedGradientNoiseTemporal(in vec2 coord) {
     return fract(52.9829189 * fract(0.06711056 * coord.x + 0.00583715 * coord.y));
 }
 
-#ifdef PARALLAX
+#if defined PARALLAX || defined AUTO_GENERATED_POM
 	#include "/lib/universal/Transform.glsl"
 	#include "/lib/surface/Parallax.glsl"
 #endif
@@ -128,7 +128,15 @@ void main() {
 			gl_FragDepth = gl_FragCoord.z;
 		#endif
 
-		if (normalTex.w < 0.999) {
+		// For auto-generated POM, always apply parallax since height comes from albedo
+		// For resource pack POM, check if height map exists (normalTex.w < 0.999)
+		#ifdef AUTO_GENERATED_POM
+			const bool hasHeightMap = true;
+		#else
+			bool hasHeightMap = normalTex.w < 0.999;
+		#endif
+
+		if (hasHeightMap) {
 			float parallaxFade = exp2(-0.1 * max0(length(tangentViewPos) - 2.0));
 
 			vec3 offsetCoord = CalculateParallax(normalize(tangentViewPos), dither);
@@ -140,20 +148,24 @@ void main() {
 
 			if (offsetCoord.z < 0.999 && parallaxFade > EPS) {
 				#ifdef PARALLAX_DEPTH_WRITE
-					gl_FragDepth = ViewToScreenDepth(ScreenToViewDepth(gl_FragDepth) - oms(offsetCoord.z) * PARALLAX_DEPTH);
+					gl_FragDepth = ViewToScreenDepth(ScreenToViewDepth(gl_FragDepth) - oms(offsetCoord.z) * AGP_PARALLAX_DEPTH);
 				#elif defined PARALLAX_SHADOW
 					if (dot(tbnMatrix[2], worldLightVector) > 1e-3) {
 						parallaxShadowOut = CalculateParallaxShadow(worldLightVector * tbnMatrix, offsetCoord, dither) * parallaxFade;
 					}
 				#endif
 				#ifdef PARALLAX_BASED_NORMAL
-					#define sampleHeight(uv) textureGrad(normals, atlasCoord(uv), texGrad[0], texGrad[1]).w
+					#ifdef AUTO_GENERATED_POM
+						#define sampleHeightPBN(uv) AutoGenerateHeight(uv)
+					#else
+						#define sampleHeightPBN(uv) textureGrad(normals, atlasCoord(uv), texGrad[0], texGrad[1]).w
+					#endif
 
 					vec2 bias = 1e-2 * tileScale;
-					float heightR = sampleHeight(offsetCoord.xy + vec2(bias.x, 0.0));
-					float heightL = sampleHeight(offsetCoord.xy - vec2(bias.x, 0.0));
-					float heightU = sampleHeight(offsetCoord.xy + vec2(0.0, bias.y));
-					float heightD = sampleHeight(offsetCoord.xy - vec2(0.0, bias.y));
+					float heightR = sampleHeightPBN(offsetCoord.xy + vec2(bias.x, 0.0));
+					float heightL = sampleHeightPBN(offsetCoord.xy - vec2(bias.x, 0.0));
+					float heightU = sampleHeightPBN(offsetCoord.xy + vec2(0.0, bias.y));
+					float heightD = sampleHeightPBN(offsetCoord.xy - vec2(0.0, bias.y));
 
 					// Vectorize delta computation for better ALU scheduling
 					vec2 delta = vec2(heightL - heightR, heightD - heightU) * 2.0;
