@@ -204,15 +204,31 @@ vec3 LensFlare_LightShaft(vec2 coord, vec2 lightPos, float rotation) {
 vec3 CalculateLensFlare(vec2 screenCoord) {
 	vec3 lensFlare = vec3(0.0);
 
-	// Detect if it's sun or moon based on worldSunVector vs worldLightVector
-	bool isMoon = dot(worldSunVector, worldLightVector) < 0.0;
-	
-	// Moon color correction: cooler and slightly dimmer
-	float intensityMult = isMoon ? 0.5 : 1.0; // 50% brightness for moon (more visible at night)
-	vec3 colorTint = isMoon ? vec3(0.75, 0.85, 1.0) : vec3(1.0); // Cool blue tint for moon
+	#ifdef WORLD_THE_END
+		// In The End, use black hole position for lens flare (computed from settings)
+		float bhAzimuth = END_BLACKHOLE_AZIMUTH * 0.01745329;
+		float bhAltitude = END_BLACKHOLE_ALTITUDE * 0.01745329;
+		float bhCosAlt = cos(bhAltitude);
+		vec3 blackHoleDir = normalize(vec3(cos(bhAzimuth) * bhCosAlt, sin(bhAltitude), sin(bhAzimuth) * bhCosAlt));
+		
+		bool isMoon = false;
+		float intensityMult = 2.0; // Bright lens flare for black hole
+		
+		// Use blackbody radiation color matching accretion disc temperature
+		vec3 colorTint = vec3(1.0, 0.75, 0.5); // Warm orange glow
+		
+		vec4 lightClipPos = gbufferProjection * vec4(mat3(gbufferModelView) * blackHoleDir, 1.0);
+	#else
+		// Detect if it's sun or moon based on worldSunVector vs worldLightVector
+		bool isMoon = dot(worldSunVector, worldLightVector) < 0.0;
+		
+		// Moon color correction: cooler and slightly dimmer
+		float intensityMult = isMoon ? 0.5 : 1.0; // 50% brightness for moon (more visible at night)
+		vec3 colorTint = isMoon ? vec3(0.75, 0.85, 1.0) : vec3(1.0); // Cool blue tint for moon
 
-	// Use worldLightVector which automatically switches between sun and moon
-	vec4 lightClipPos = gbufferProjection * vec4(mat3(gbufferModelView) * worldLightVector, 1.0);
+		// Use worldLightVector which automatically switches between sun and moon
+		vec4 lightClipPos = gbufferProjection * vec4(mat3(gbufferModelView) * worldLightVector, 1.0);
+	#endif
 	vec2 lightScreenPos = (lightClipPos.xy / lightClipPos.w) * 0.5 + 0.5;
 
 	// Smooth fade when light source goes behind camera
@@ -317,4 +333,166 @@ vec3 CalculateLensFlare(vec2 screenCoord) {
 	return lensFlare;
 }
 
-#endif
+#endif // LENS_GLARE || LENS_FLARE || ...
+
+//================================================================================================//
+// Screen-Space Bloom Lens Flare - Creates lens effects from ALL bright areas on screen
+// Based on techniques from John Chapman and Epic Games
+//================================================================================================//
+
+#ifdef LENS_BLOOM_FLARE
+
+// Apply barrel/pincushion distortion simulating a circular lens
+// Strength > 0 = barrel distortion (edges pushed outward)
+// Strength < 0 = pincushion distortion (edges pulled inward)
+vec2 LensDistort(vec2 uv, float strength) {
+	vec2 center = uv - 0.5;
+	float dist = length(center);
+	float dist2 = dist * dist;
+	
+	// Cubic distortion model (more realistic lens behavior)
+	float distortion = 1.0 + strength * dist2 + strength * 0.5 * dist2 * dist2;
+	
+	return 0.5 + center * distortion;
+}
+
+// Apply spherical aberration - different focus at different radii
+vec2 SphericalAberration(vec2 uv, float strength) {
+	vec2 center = uv - 0.5;
+	float dist = length(center);
+	
+	// Blur/shift increases with distance from center (spherical aberration)
+	float aberration = dist * dist * strength;
+	
+	// Slight radial shift
+	return uv + normalize(center + 0.001) * aberration;
+}
+
+// Sample scene with chromatic aberration and lens distortion
+vec3 SampleSceneChromatic(vec2 uv, float chromaticOffset) {
+	vec2 dir = uv - 0.5;
+	float dist = length(dir);
+	
+	// Apply barrel distortion (simulates curved lens surface)
+	float distortStrength = LENS_BLOOM_DISTORTION * 0.5;
+	
+	// Chromatic aberration with different distortion per channel
+	// Red bends less, blue bends more (like real glass dispersion)
+	vec2 uvR = LensDistort(uv + dir * chromaticOffset, distortStrength * 0.8);
+	vec2 uvG = LensDistort(uv, distortStrength);
+	vec2 uvB = LensDistort(uv - dir * chromaticOffset, distortStrength * 1.2);
+	
+	vec3 result;
+	result.r = texture(colortex8, clamp(uvR, 0.0, 1.0)).r;
+	result.g = texture(colortex8, clamp(uvG, 0.0, 1.0)).g;
+	result.b = texture(colortex8, clamp(uvB, 0.0, 1.0)).b;
+	
+	return result;
+}
+
+// Extract bright areas above threshold
+vec3 ThresholdBright(vec3 color, float threshold) {
+	float brightness = max(max(color.r, color.g), color.b);
+	float softKnee = 0.5;
+	float knee = threshold * softKnee;
+	float response = clamp((brightness - threshold + knee) / (2.0 * knee + 1e-5), 0.0, 1.0);
+	response = response * response;
+	return color * max(response, brightness - threshold) / max(brightness, 1e-5);
+}
+
+// Generate ghost images (reflections bouncing inside lens elements)
+vec3 LensBloomGhosts(vec2 uv) {
+	vec2 ghostVec = (0.5 - uv) * LENS_BLOOM_GHOST_DISPERSAL;
+	vec3 result = vec3(0.0);
+	
+	for (int i = 0; i < LENS_BLOOM_GHOSTS; i++) {
+		vec2 offset = ghostVec * pow(2.0, float(i));
+		vec2 sampleUV = uv + offset;
+		
+		// Wrap around screen edges for ghost effect
+		sampleUV = fract(sampleUV);
+		
+		// Distance-based falloff
+		float falloff = 1.0 - length(sampleUV - 0.5) * 2.0;
+		falloff = max(falloff, 0.0);
+		falloff = falloff * falloff;
+		
+		// Chromatic aberration increases with distance
+		float chromaAmount = LENS_BLOOM_CHROMATIC * (float(i) + 1.0);
+		vec3 ghost = SampleSceneChromatic(sampleUV, chromaAmount);
+		ghost = ThresholdBright(ghost, LENS_BLOOM_THRESHOLD);
+		
+		result += ghost * falloff / float(i + 1);
+	}
+	
+	return result;
+}
+
+// Generate halo around bright areas
+vec3 LensBloomHalo(vec2 uv) {
+	vec2 dir = 0.5 - uv;
+	float dist = length(dir);
+	
+	// Ring at specified radius
+	float halo = 1.0 - abs(dist - LENS_BLOOM_HALO_RADIUS) / 0.2;
+	halo = max(halo, 0.0);
+	halo = halo * halo * halo;
+	
+	// Sample along the halo
+	vec2 haloUV = 0.5 + normalize(dir) * LENS_BLOOM_HALO_RADIUS;
+	haloUV = clamp(haloUV, 0.0, 1.0);
+	
+	vec3 haloColor = SampleSceneChromatic(haloUV, LENS_BLOOM_CHROMATIC * 2.0);
+	haloColor = ThresholdBright(haloColor, LENS_BLOOM_THRESHOLD * 0.5);
+	
+	return haloColor * halo;
+}
+
+// Starburst pattern based on camera rotation
+float StarburstMask(vec2 uv, float rotation) {
+	vec2 center = uv - 0.5;
+	float angle = atan(center.y, center.x) + rotation;
+	
+	// Create starburst pattern
+	float starburst = sin(angle * 16.0) * 0.5 + 0.5;
+	starburst = starburst * starburst;
+	
+	// Fade towards edges
+	float dist = length(center);
+	float fade = 1.0 - saturate(dist * 2.0);
+	
+	return starburst * fade;
+}
+
+// Full screen-space bloom lens flare
+vec3 CalculateBloomLensFlare(vec2 screenCoord) {
+	vec3 result = vec3(0.0);
+	
+	// Apply barrel distortion to simulate circular lens curvature
+	vec2 distortedCoord = LensDistort(screenCoord, LENS_BLOOM_DISTORTION * 0.3);
+	
+	// Flip coordinates for lens simulation (light bounces)
+	vec2 flippedUV = 1.0 - distortedCoord;
+	
+	// Apply spherical aberration for more realistic lens behavior
+	vec2 aberratedUV = SphericalAberration(flippedUV, LENS_BLOOM_DISTORTION * 0.02);
+	
+	// Ghost images with distortion
+	result += LensBloomGhosts(aberratedUV) * 0.5;
+	
+	// Halo with slight distortion
+	result += LensBloomHalo(distortedCoord) * 0.3;
+	
+	// Starburst modulation (based on camera angle)
+	float rotation = atan(gbufferModelView[0][0], gbufferModelView[0][2]);
+	float starburst = StarburstMask(screenCoord, rotation);
+	result *= 0.7 + starburst * 0.3;
+	
+	// Vignette - flares are stronger at edges
+	float vignette = 1.0 - length(screenCoord - 0.5) * 0.5;
+	result *= vignette;
+	
+	return result * LENS_BLOOM_INTENSITY;
+}
+
+#endif // LENS_BLOOM_FLARE

@@ -113,6 +113,11 @@ void main() {
 	#if defined LENS_FLARE || defined LENS_GLARE || defined LENS_HALO || defined LENS_ANAMORPHIC || defined LENS_DIFFRACTION || defined LENS_SHAFTS
 		finalOut += CalculateLensFlare(screenCoord);
 	#endif
+	
+	// Add screen-space bloom lens flare (from all bright areas)
+	#ifdef LENS_BLOOM_FLARE
+		finalOut += CalculateBloomLensFlare(screenCoord);
+	#endif
 
 	// Text display
 	#if 0

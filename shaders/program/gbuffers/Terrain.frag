@@ -51,6 +51,17 @@ uniform sampler2D tex;
 
 #include "/lib/universal/Uniform.glsl"
 
+// End dimension light direction override
+#ifdef WORLD_THE_END
+	vec3 ComputeBlackHoleDir() {
+		float azimuthRad = END_BLACKHOLE_AZIMUTH * 0.01745329;
+		float altitudeRad = END_BLACKHOLE_ALTITUDE * 0.01745329;
+		float cosAlt = cos(altitudeRad);
+		return normalize(vec3(cos(azimuthRad) * cosAlt, sin(altitudeRad), sin(azimuthRad) * cosAlt));
+	}
+	#define worldLightVector ComputeBlackHoleDir()
+#endif
+
 //======// Function //============================================================================//
 
 // Interleaved Gradient Noise

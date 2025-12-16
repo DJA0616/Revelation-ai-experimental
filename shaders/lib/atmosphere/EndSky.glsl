@@ -23,26 +23,36 @@
 // Timer and Light Direction
 //================================================================================================//
 
-// End-specific shadow/light direction (fixed orientation for The End)
-const vec3 endLightRotationAngle = vec3(0.28, -1.1, 1.0);
+// Compute black hole direction from azimuth and altitude settings
+vec3 ComputeBlackHoleDirection() {
+	float azimuthRad = END_BLACKHOLE_AZIMUTH * PI / 180.0;
+	float altitudeRad = END_BLACKHOLE_ALTITUDE * PI / 180.0;
+	
+	// Spherical to Cartesian: East=+X, Up=+Y, South=+Z
+	float cosAlt = cos(altitudeRad);
+	return normalize(vec3(
+		cos(azimuthRad) * cosAlt,  // X (East-West)
+		sin(altitudeRad),           // Y (Up-Down)
+		sin(azimuthRad) * cosAlt    // Z (North-South)
+	));
+}
 
-const mat3 endRotX = mat3(1.0, 0.0, 0.0,
-                          0.0, cos(endLightRotationAngle.x), sin(endLightRotationAngle.x),
-                          0.0, -sin(endLightRotationAngle.x), cos(endLightRotationAngle.x));
-
-const mat3 endRotY = mat3(cos(endLightRotationAngle.y), 0.0, -sin(endLightRotationAngle.y),
-                          0.0, 1.0, 0.0,
-                          sin(endLightRotationAngle.y), 0.0, cos(endLightRotationAngle.y));
-
-const mat3 endRotZ = mat3(cos(endLightRotationAngle.z), sin(endLightRotationAngle.z), 0.0,
-                          -sin(endLightRotationAngle.z), cos(endLightRotationAngle.z), 0.0,
-                          0.0, 0.0, 1.0);
-
-const mat3 endLightRotation = endRotZ * endRotX * endRotY;
-const mat3 endLightRotationInverse = transpose(endLightRotation);
+// End-specific black hole direction
+const vec3 endBlackHoleDirection = vec3(
+	cos(END_BLACKHOLE_AZIMUTH * 0.01745329) * cos(END_BLACKHOLE_ALTITUDE * 0.01745329),
+	sin(END_BLACKHOLE_ALTITUDE * 0.01745329),
+	sin(END_BLACKHOLE_AZIMUTH * 0.01745329) * cos(END_BLACKHOLE_ALTITUDE * 0.01745329)
+);
 
 vec3 GetEndLightDirection() {
-	return endLightRotation[2]; // Z-axis of the rotation matrix
+	return normalize(endBlackHoleDirection);
+}
+
+// Get the average color of the accretion disc (for lighting)
+vec3 GetEndLightColor() {
+	// Use average temperature of accretion disc for lighting color
+	float avgTemperature = END_BLACKHOLE_TEMPERATURE + 50.0; // Slightly warmer than base
+	return Blackbody(avgTemperature) * 0.8; // Slightly dimmed for lighting
 }
 
 // Time factor for planet animation
@@ -109,22 +119,6 @@ vec3 RayPlaneIntersection(vec3 ori, vec3 dir, vec3 normal) {
 	}
 
 	return intersectionPos;
-}
-
-// Ray-sphere intersection
-vec2 RaySphereIntersection(vec3 ori, vec3 dir, float radius) {
-	float b = dot(ori, dir);
-	float c = -radius * radius + dot(ori, ori);
-	float d = b * b - c;
-
-	vec2 intersection = vec2(1e10, -1e10);
-
-	if (d >= 0.0) {
-		d = sqrt(d);
-		intersection = vec2(-b - d, -b + d);
-	}
-
-	return intersection;
 }
 
 // Hash function for star generation
@@ -383,16 +377,20 @@ void RenderBlackHoleAccretionDisc(inout vec3 color, vec3 rayDir, vec3 lightDir, 
 	vec3 eye = -lightDir * 8.0;
 	vec3 rayPos = eye + rayDir * 3.0;
 
-	mat3 rotation = mat3(1.0, 0.0, 0.0,
-	                     0.0, cos(0.1), -sin(0.1),
-	                     0.0, sin(0.1), cos(0.1));
+	// Rotate disc to face the camera with configurable tilt angle
+	// First rotate 90 degrees around Y to align with X-axis black hole position
+	mat3 rotY90 = mat3(0.0, 0.0, 1.0,
+	                   0.0, 1.0, 0.0,
+	                   -1.0, 0.0, 0.0);
 	
-	// Add accretion disc angle
-	float discAngle = -0.265 - END_ACCRETION_DISC_ANGLE * PI / 180.0;
-	mat3 discRotation = mat3(cos(discAngle), sin(discAngle), 0.0,
-	                         -sin(discAngle), cos(discAngle), 0.0,
-	                         0.0, 0.0, 1.0);
-	rotation = rotation * discRotation;
+	// Apply pitch rotation to tilt disc towards viewer (X-axis rotation)
+	// This controls how much of the disc surface we see vs edge-on view
+	float discAngle = END_ACCRETION_DISC_ANGLE * PI / 180.0;
+	mat3 discTilt = mat3(1.0, 0.0, 0.0,
+	                     0.0, cos(discAngle), -sin(discAngle),
+	                     0.0, sin(discAngle), cos(discAngle));
+	
+	mat3 rotation = discTilt * rotY90;
 
 	vec3 result = vec3(0.0);
 	float transmittance = 1.0;
@@ -416,11 +414,12 @@ void RenderBlackHoleAccretionDisc(inout vec3 color, vec3 rayDir, vec3 lightDir, 
 		float p = atan(discPos.z, -discPos.x);
 		float h = discPos.y;
 
-		// Disc bloom/glow
-		float bloomDisc = length(vec2(length(discPos.xz) - 0.75, discPos.y + 0.02));
-		bloomDisc = step(0.4, r) / (bloomDisc * bloomDisc * bloomDisc + 0.001);
+		// Disc bloom/glow (black hole event horizon)
+		float eventHorizon = END_BLACKHOLE_RADIUS;
+		float bloomDisc = length(vec2(length(discPos.xz) - eventHorizon, discPos.y + 0.02));
+		bloomDisc = step(eventHorizon * 0.53, r) / (bloomDisc * bloomDisc * bloomDisc + 0.001);
 
-		vec3 discColor = vec3(0.827, 0.994, 1.566) * (bloomDisc * 0.02);
+		vec3 discColor = vec3(0.827, 0.994, 1.566) * (bloomDisc * 0.1 * END_BLACKHOLE_BRIGHTNESS);
 
 		float discGradient = saturate(1.09 - r * 0.15);
 
@@ -430,37 +429,46 @@ void RenderBlackHoleAccretionDisc(inout vec3 color, vec3 rayDir, vec3 lightDir, 
 		float density = saturate(mix(baseDensity * saturate(thickness), hazeDensity * hazeDensity, 0.1));
 
 		if (density > 0.0001) {
-			vec3 discCoord = vec3(r * 30.0, 0.0, h * 8.0);
+			// Enhanced turbulent noise for dusty appearance
+			vec3 discCoord = vec3(r * 30.0, p * 5.0, h * 8.0);
 
 			float fbm = 0.0;
 			float alpha = 1.0;
-			vec3 bias = frameTimeCounter * vec3(0.2, 0.1, 0.0);
-
-			for (int j = 0; j < 4; j++) {
-				fbm += alpha * Get3DNoiseEnd(discCoord);
-				discCoord = (discCoord + bias) * 2.7;
-				alpha *= 0.75;
+			vec3 bias = frameTimeCounter * vec3(0.2, 0.15, 0.0);
+			
+			// More octaves for turbulent dusty look
+			for (int j = 0; j < 5; j++) {
+				float noise = Get3DNoiseEnd(discCoord);
+				fbm += alpha * abs(noise - 0.5) * 2.0; // Turbulence (abs for sharp features)
+				discCoord = (discCoord + bias) * 2.5;
+				alpha *= 0.6;
 			}
-			fbm = saturate(fbm * 1.5 - 2.25) * 0.9 + 0.1;
+			
+			// Add more variation and turbulence
+			fbm = saturate(fbm * 1.2 - 0.5);
+			fbm = fbm * fbm * (3.0 - 2.0 * fbm); // Smoothstep for contrast
+			fbm = fbm * 0.7 + 0.3; // Keep some base density
 
 			density *= fbm * baseDensity;
 
 			float glowGradient = CurveToLinear(1.0 - discGradient);
-			float glowStrength = 1.0 / (glowGradient * 200.0 + 0.002);
+			float glowStrength = 1.0 / (glowGradient * 150.0 + 0.001);
 
-			float glowTemperature = 2700.0 + glowStrength * 20.0;
+			// User-configurable temperature for blackbody radiation
+			float glowTemperature = END_BLACKHOLE_TEMPERATURE + glowStrength * 100.0;
 			
-			// Doppler effect
+			// User-configurable Doppler effect
 			float phase = sin(p - 1.07);
-			glowTemperature *= phase * 0.25 + 1.0;
+			glowTemperature *= phase * END_DOPPLER_STRENGTH + 1.0;
 
-			vec3 glow = mix(Blackbody(glowTemperature), vec3(1.15, 0.75, 1.35), 0.15 - glowGradient * 0.1) * glowStrength;
-			glow *= phase * 0.8 + 1.0;
+			// Pure blackbody radiation with user brightness control
+			vec3 glow = Blackbody(glowTemperature) * glowStrength * (END_BLACKHOLE_BRIGHTNESS);
+			glow *= phase * (END_DOPPLER_STRENGTH * 1.5) + 1.0;
 
 			#if END_BLACKHOLE_QUALITY == 0
-				float stepTransmittance = exp2(-density * 14.0);
+				float stepTransmittance = exp2(-density * 16.0); // Denser for dusty look
 			#else
-				float stepTransmittance = exp2(-density * 7.0);
+				float stepTransmittance = exp2(-density * 8.0); // Denser for dusty look
 			#endif
 			transmittance *= stepTransmittance;
 
@@ -480,11 +488,8 @@ void RenderBlackHoleAccretionDisc(inout vec3 color, vec3 rayDir, vec3 lightDir, 
 		#endif
 	}
 
-	#if END_BLACKHOLE_QUALITY == 0
-		result *= 0.04;
-	#else
-		result *= 0.02;
-	#endif
+	// No artificial dimming - let the blackbody radiation shine naturally!
+	// The brightness is now controlled by END_BLACKHOLE_BRIGHTNESS setting
 
 	color *= transmittance;
 	color += result;

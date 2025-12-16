@@ -56,6 +56,17 @@ uniform usampler2D colortex11; // Volumetric Fog, linear depth
 #include "/lib/surface/BRDF.glsl"
 #include "/lib/surface/SSRT.glsl"
 
+// End dimension light direction override
+#ifdef WORLD_THE_END
+	vec3 ComputeBlackHoleDir() {
+		float azimuthRad = END_BLACKHOLE_AZIMUTH * 0.01745329;
+		float altitudeRad = END_BLACKHOLE_ALTITUDE * 0.01745329;
+		float cosAlt = cos(altitudeRad);
+		return normalize(vec3(cos(azimuthRad) * cosAlt, sin(altitudeRad), sin(azimuthRad) * cosAlt));
+	}
+	#define worldLightVector ComputeBlackHoleDir()
+#endif
+
 vec3 SafeNormalize(vec3 v, vec3 fallback) {
 	float len2 = dot(v, v);
 	return len2 > 1e-6 ? v * inversesqrt(len2) : fallback;

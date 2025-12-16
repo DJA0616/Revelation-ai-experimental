@@ -90,8 +90,29 @@ option.END_PLANET_CYCLE=Planet Orbit Cycle
 option.END_PLANET_CYCLE.comment=Time in minutes for the planet to complete one orbit around the black hole.
 suffix.END_PLANET_CYCLE=min
 
+option.END_BLACKHOLE_AZIMUTH=Black Hole Azimuth
+option.END_BLACKHOLE_AZIMUTH.comment=Horizontal position of the black hole. 0=East, 90=South, 180=West, 270=North.
+suffix.END_BLACKHOLE_AZIMUTH=°
+
+option.END_BLACKHOLE_ALTITUDE=Black Hole Altitude
+option.END_BLACKHOLE_ALTITUDE.comment=Vertical position of the black hole. -90=below horizon, 0=horizon, 90=zenith.
+suffix.END_BLACKHOLE_ALTITUDE=°
+
+option.END_BLACKHOLE_RADIUS=Black Hole Radius
+option.END_BLACKHOLE_RADIUS.comment=Size of the black hole event horizon.
+
+option.END_BLACKHOLE_BRIGHTNESS=Accretion Disc Brightness
+option.END_BLACKHOLE_BRIGHTNESS.comment=Overall brightness of the accretion disc glow. Higher values = more like Gargantua from Interstellar.
+
+option.END_BLACKHOLE_TEMPERATURE=Base Temperature
+option.END_BLACKHOLE_TEMPERATURE.comment=Base temperature in Kelvin for blackbody radiation. 3500K = orange/yellow glow like Gargantua.
+suffix.END_BLACKHOLE_TEMPERATURE=K
+
+option.END_DOPPLER_STRENGTH=Doppler Effect Strength
+option.END_DOPPLER_STRENGTH.comment=Strength of the Doppler shift effect. Creates color variation as matter orbits the black hole.
+
 option.END_ACCRETION_DISC_ANGLE=Accretion Disc Angle
-option.END_ACCRETION_DISC_ANGLE.comment=Viewing angle of the accretion disc around the black hole.
+option.END_ACCRETION_DISC_ANGLE.comment=Viewing angle of the accretion disc around the black hole (pitch rotation).
 suffix.END_ACCRETION_DISC_ANGLE=°
 
 option.END_BLACKHOLE_QUALITY=Black Hole Quality
@@ -102,6 +123,9 @@ value.END_BLACKHOLE_QUALITY.1=High
 option.END_MANUAL_PLANET_CYCLE=Manual Planet Position
 option.END_MANUAL_PLANET_CYCLE.comment=Manually override planet position in degrees. -1 for automatic animation.
 suffix.END_MANUAL_PLANET_CYCLE=°
+
+option.END_EXPOSURE_BIAS=End Exposure Bias
+option.END_EXPOSURE_BIAS.comment=Adjusts auto-exposure specifically for The End dimension. Negative values prevent over-brightening when looking at bright areas.
 
 # Clouds
 option.CLOUDS=Clouds
@@ -404,6 +428,25 @@ value.LENS_OCCLUSION_QUALITY.12.0=High (12 samples)
 value.LENS_OCCLUSION_QUALITY.16.0=Very High (16 samples)
 value.LENS_OCCLUSION_QUALITY.24.0=Ultra (24 samples)
 value.LENS_OCCLUSION_QUALITY.32.0=Extreme (32 samples)
+
+option.LENS_BLOOM_FLARE=Bloom Lens Flare
+option.LENS_BLOOM_FLARE.comment=Screen-space lens flare that responds to all bright areas on screen.
+option.LENS_BLOOM_THRESHOLD=Bloom Threshold
+option.LENS_BLOOM_THRESHOLD.comment=Minimum brightness for lens flare response.
+option.LENS_BLOOM_INTENSITY=Bloom Flare Intensity
+option.LENS_BLOOM_INTENSITY.comment=Overall intensity of the bloom-based lens flare effect.
+option.LENS_BLOOM_SAMPLES=Bloom Samples
+option.LENS_BLOOM_SAMPLES.comment=Number of samples for bloom detection. Higher = better quality.
+option.LENS_BLOOM_GHOSTS=Ghost Count
+option.LENS_BLOOM_GHOSTS.comment=Number of ghost images in the lens flare.
+option.LENS_BLOOM_GHOST_DISPERSAL=Ghost Dispersal
+option.LENS_BLOOM_GHOST_DISPERSAL.comment=How spread out the ghost images are.
+option.LENS_BLOOM_HALO_RADIUS=Halo Radius
+option.LENS_BLOOM_HALO_RADIUS.comment=Size of the lens halo ring effect.
+option.LENS_BLOOM_CHROMATIC=Chromatic Aberration
+option.LENS_BLOOM_CHROMATIC.comment=Chromatic aberration strength for color fringing.
+option.LENS_BLOOM_DISTORTION=Lens Distortion
+option.LENS_BLOOM_DISTORTION.comment=Barrel/pincushion distortion simulating circular lens curvature. Higher values create more curved warping.
 
 option.EXPOSURE_MODE=Exposure Mode
 value.EXPOSURE_MODE.MANUAL=Manual

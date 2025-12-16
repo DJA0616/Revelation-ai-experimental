@@ -50,6 +50,17 @@ writeonly uniform image2D colorimg3; // Lighting output
 
 #include "/lib/water/WaterFog.glsl"
 
+// End dimension light direction override
+#ifdef WORLD_THE_END
+	vec3 ComputeBlackHoleDir() {
+		float azimuthRad = END_BLACKHOLE_AZIMUTH * 0.01745329;
+		float altitudeRad = END_BLACKHOLE_ALTITUDE * 0.01745329;
+		float cosAlt = cos(altitudeRad);
+		return normalize(vec3(cos(azimuthRad) * cosAlt, sin(altitudeRad), sin(azimuthRad) * cosAlt));
+	}
+	#define worldLightVector ComputeBlackHoleDir()
+#endif
+
 #include "/lib/lighting/Common.glsl"
 #include "/lib/lighting/shadow/Render.glsl"
 

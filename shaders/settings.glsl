@@ -28,8 +28,17 @@ const ivec2 skyMapRes = ivec2(256, 256);
 	#define END_STARS_BRIGHTNESS 1.0 // [0.0 0.1 0.2 0.3 0.5 0.7 1.0 1.5 2.0 3.0 5.0 7.0 10.0]
 	#define END_PLANET_CYCLE 15.0 // [0.5 1.0 2.0 3.0 5.0 7.5 10.0 15.0 20.0 30.0 60.0]
 	#define END_MANUAL_PLANET_CYCLE -1 // [-1 0 30 60 90 120 150 180 210 240 270 300 330 360]
-	#define END_ACCRETION_DISC_ANGLE 8.5 // [0.0 2.0 4.0 6.0 8.0 8.5 10.0 12.0 15.0 20.0]
+	
+	/* Black Hole */
+	#define END_BLACKHOLE_AZIMUTH 0.0 // Horizontal angle in degrees (0=East, 90=South, 180=West, 270=North). [0.0 15.0 30.0 45.0 60.0 75.0 90.0 105.0 120.0 135.0 150.0 165.0 180.0 195.0 210.0 225.0 240.0 255.0 270.0 285.0 300.0 315.0 330.0 345.0]
+	#define END_BLACKHOLE_ALTITUDE 0.0 // Vertical angle in degrees (-90=below, 0=horizon, 90=above). [-60.0 -45.0 -30.0 -15.0 0.0 15.0 30.0 45.0 60.0]
+	#define END_BLACKHOLE_RADIUS 1.5 // Event horizon radius. [0.5 0.75 1.0 1.25 1.5 1.75 2.0 2.5 3.0 4.0 5.0]
+	#define END_BLACKHOLE_BRIGHTNESS 3.0 // Accretion disc brightness. [0.5 1.0 1.5 2.0 2.5 3.0 4.0 5.0 7.5 10.0 15.0 20.0]
+	#define END_BLACKHOLE_TEMPERATURE 3500.0 // Base temperature in Kelvin. [2000.0 2500.0 3000.0 3500.0 4000.0 4500.0 5000.0 5500.0 6000.0 7000.0 8000.0]
+	#define END_DOPPLER_STRENGTH 0.3 // Doppler shift effect strength. [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 1.0]
+	#define END_ACCRETION_DISC_ANGLE 8.5 // Viewing angle (pitch). [-20.0 -15.0 -12.0 -10.0 -8.5 -8.0 -6.0 -4.0 -2.0 0.0 2.0 4.0 6.0 8.0 8.5 10.0 12.0 15.0 20.0]
 	#define END_BLACKHOLE_QUALITY 0 // [0 1]
+	#define END_EXPOSURE_BIAS -0.5 // Auto-exposure bias for the End dimension (prevents over-brightening). [-2.0 -1.5 -1.0 -0.8 -0.6 -0.5 -0.4 -0.3 -0.2 -0.1 0.0 0.1 0.2 0.3]
 
 /* Clouds */
 	#define CLOUDS
@@ -261,6 +270,16 @@ const ivec2 skyMapRes = ivec2(256, 256);
 	#define LENS_FLARE_BRIGHTNESS 0.3 // Brightness of the lens flare. [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0 4.0 5.0]
 	#define LENS_FLARE_SATURATION 1.2 // Color saturation of the lens flare. [0.0 0.2 0.4 0.6 0.8 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0]
 	#define LENS_FLARE_RAINBOW 1.5 // Rainbow/chromatic effect intensity. [0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 5.0]
+	
+	// #define LENS_BLOOM_FLARE // Screen-space bloom flares - creates lens effects from all bright areas on screen
+	#define LENS_BLOOM_THRESHOLD 2.0 // Brightness threshold for bloom flares. [0.5 1.0 1.5 2.0 2.5 3.0 4.0 5.0 7.0 10.0]
+	#define LENS_BLOOM_INTENSITY 0.5 // Intensity of bloom-based lens flares. [0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 1.0 1.2 1.5 2.0]
+	#define LENS_BLOOM_SAMPLES 16 // Number of samples for bloom flares. [8 12 16 24 32 48 64]
+	#define LENS_BLOOM_GHOSTS 4 // Number of ghost images. [2 3 4 5 6 8]
+	#define LENS_BLOOM_GHOST_DISPERSAL 0.6 // Spread of ghost images. [0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0]
+	#define LENS_BLOOM_HALO_RADIUS 0.6 // Radius of bloom halo effect. [0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0]
+	#define LENS_BLOOM_CHROMATIC 0.02 // Chromatic aberration amount for bloom flares. [0.0 0.01 0.02 0.03 0.04 0.05 0.07 0.1]
+	#define LENS_BLOOM_DISTORTION 0.3 // Barrel/pincushion lens distortion amount. [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.8 1.0 1.5 2.0]
 	
 	#define LENS_GLARE // Enables lens glare effect
 	#define LENS_GLARE_BRIGHTNESS 0.25 // Brightness of the lens glare. [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0 4.0 5.0]

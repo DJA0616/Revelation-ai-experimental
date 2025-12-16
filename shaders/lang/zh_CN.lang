@@ -89,8 +89,29 @@ option.END_PLANET_CYCLE=行星轨道周期
 option.END_PLANET_CYCLE.comment=行星绕黑洞完成一次轨道运行所需的时间（分钟）。
 suffix.END_PLANET_CYCLE=分钟
 
+option.END_BLACKHOLE_AZIMUTH=黑洞方位角
+option.END_BLACKHOLE_AZIMUTH.comment=黑洞的水平位置。0=东，90=南，180=西，270=北。
+suffix.END_BLACKHOLE_AZIMUTH=°
+
+option.END_BLACKHOLE_ALTITUDE=黑洞高度角
+option.END_BLACKHOLE_ALTITUDE.comment=黑洞的垂直位置。-90=地平线以下，0=地平线，90=天顶。
+suffix.END_BLACKHOLE_ALTITUDE=°
+
+option.END_BLACKHOLE_RADIUS=黑洞半径
+option.END_BLACKHOLE_RADIUS.comment=黑洞视界的大小。
+
+option.END_BLACKHOLE_BRIGHTNESS=吸积盘亮度
+option.END_BLACKHOLE_BRIGHTNESS.comment=吸积盘辉光的整体亮度。更高的值=更像《星际穿越》中的卡冈图雅。
+
+option.END_BLACKHOLE_TEMPERATURE=基础温度
+option.END_BLACKHOLE_TEMPERATURE.comment=黑体辐射的基础温度（开尔文）。3500K=橙黄色辉光，类似卡冈图雅。
+suffix.END_BLACKHOLE_TEMPERATURE=K
+
+option.END_DOPPLER_STRENGTH=多普勒效应强度
+option.END_DOPPLER_STRENGTH.comment=多普勒频移效应的强度。当物质绕黑洞运行时产生颜色变化。
+
 option.END_ACCRETION_DISC_ANGLE=吸积盘角度
-option.END_ACCRETION_DISC_ANGLE.comment=黑洞周围吸积盘的视角。
+option.END_ACCRETION_DISC_ANGLE.comment=黑洞周围吸积盘的视角（俯仰旋转）。
 suffix.END_ACCRETION_DISC_ANGLE=°
 
 option.END_BLACKHOLE_QUALITY=黑洞质量
@@ -101,6 +122,9 @@ value.END_BLACKHOLE_QUALITY.1=高
 option.END_MANUAL_PLANET_CYCLE=手动行星位置
 option.END_MANUAL_PLANET_CYCLE.comment=手动覆盖行星位置（度数）。-1 为自动动画。
 suffix.END_MANUAL_PLANET_CYCLE=°
+
+option.END_EXPOSURE_BIAS=末地曝光偏移
+option.END_EXPOSURE_BIAS.comment=为末地维度特别调整自动曝光。负值降低亮度，正值增加亮度。
 
 # Clouds
 option.CLOUDS=云
@@ -368,6 +392,25 @@ option.BLOOM_INTENSITY=泛光强度
 option.BLOOM_BLUR_SAMPLES=模糊采样数
 option.BLOOMY_FOG=泛光雾
 option.BLOOMY_FOG_INTENSITY=泛光雾强度
+
+option.LENS_BLOOM_FLARE=泛光镜头光晕
+option.LENS_BLOOM_FLARE.comment=响应屏幕上所有明亮区域的屏幕空间镜头光晕。
+option.LENS_BLOOM_THRESHOLD=亮度阈值
+option.LENS_BLOOM_THRESHOLD.comment=触发镜头光晕响应的最小亮度。
+option.LENS_BLOOM_INTENSITY=光晕强度
+option.LENS_BLOOM_INTENSITY.comment=泛光镜头光晕效果的整体强度。
+option.LENS_BLOOM_SAMPLES=采样数
+option.LENS_BLOOM_SAMPLES.comment=泛光检测的采样数。越高=质量越好。
+option.LENS_BLOOM_GHOSTS=鬼影数量
+option.LENS_BLOOM_GHOSTS.comment=镜头光晕中的鬼影图像数量。
+option.LENS_BLOOM_GHOST_DISPERSAL=鬼影分散度
+option.LENS_BLOOM_GHOST_DISPERSAL.comment=鬼影图像的分散程度。
+option.LENS_BLOOM_HALO_RADIUS=光晕半径
+option.LENS_BLOOM_HALO_RADIUS.comment=镜头光晕环效果的大小。
+option.LENS_BLOOM_CHROMATIC=色差
+option.LENS_BLOOM_CHROMATIC.comment=产生颜色边缘的色差强度。
+option.LENS_BLOOM_DISTORTION=镜头畸变
+option.LENS_BLOOM_DISTORTION.comment=模拟圆形镜头曲率的桶形/枕形畸变。值越高，弯曲变形越明显。
 
 option.EXPOSURE_MODE=曝光模式
 value.EXPOSURE_MODE.MANUAL=手动

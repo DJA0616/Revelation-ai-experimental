@@ -51,6 +51,10 @@ uniform sampler2D cloudOriginTex;
 
 #ifdef WORLD_THE_END
 	#include "/lib/atmosphere/EndSky.glsl"
+	// Override light direction to come from black hole (uses settings from EndSky.glsl)
+	#define worldLightVector GetEndLightDirection()
+	// End dimension light color (warm orange from accretion disc)
+	const vec3 endLightColor = vec3(1.0, 0.7, 0.45);
 #endif
 
 #ifdef CLOUD_SHADOWS

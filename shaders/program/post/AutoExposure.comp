@@ -131,7 +131,14 @@ void main() {
         float keyValue = 1.03 - 2.0 / (log10(avgLuminance + 1.0) + 2.0);
         keyValue = mix(keyValue, 0.5, nightVision);
 
-        float targetExposure = exp2(AUTO_EV_BIAS) * keyValue / avgLuminance;
+        // Apply End-specific exposure bias if in The End dimension
+        #ifdef WORLD_THE_END
+			float evBias = AUTO_EV_BIAS + END_EXPOSURE_BIAS;
+		#else
+			float evBias = AUTO_EV_BIAS;
+		#endif
+
+        float targetExposure = exp2(evBias) * keyValue / avgLuminance;
         float prevExposure = global.exposure.value;
 
         float exposureRate = targetExposure > prevExposure ? EXPOSURE_SPEED_DOWN : EXPOSURE_SPEED_UP;
