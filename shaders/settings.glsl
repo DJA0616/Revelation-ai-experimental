@@ -24,6 +24,13 @@ const float	shadowDistance 	  = 192.0; // [64.0 80.0 96.0 112.0 128.0 160.0 192.
 
 const ivec2 skyMapRes = ivec2(256, 256);
 
+/* End Dimension Sky */
+	#define END_STARS_BRIGHTNESS 1.0 // [0.0 0.1 0.2 0.3 0.5 0.7 1.0 1.5 2.0 3.0 5.0 7.0 10.0]
+	#define END_PLANET_CYCLE 15.0 // [0.5 1.0 2.0 3.0 5.0 7.5 10.0 15.0 20.0 30.0 60.0]
+	#define END_MANUAL_PLANET_CYCLE -1 // [-1 0 30 60 90 120 150 180 210 240 270 300 330 360]
+	#define END_ACCRETION_DISC_ANGLE 8.5 // [0.0 2.0 4.0 6.0 8.0 8.5 10.0 12.0 15.0 20.0]
+	#define END_BLACKHOLE_QUALITY 0 // [0 1]
+
 /* Clouds */
 	#define CLOUDS
 	#define CLOUD_SHADOWS

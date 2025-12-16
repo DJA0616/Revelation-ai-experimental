@@ -78,6 +78,30 @@ option.RAINBOWS=彩虹
 option.RAINBOWS_PRIMARY_INTENSITY=主虹能见度
 option.RAINBOWS_SECONDARY_INTENSITY=副虹能见度
 
+# End Sky (末地天空)
+screen.EndSky=末地天空
+screen.EndSky.comment=末地维度的天空设置，包含黑洞、吸积盘、行星及恒星。
+
+option.END_STARS_BRIGHTNESS=恒星亮度
+option.END_STARS_BRIGHTNESS.comment=末地程序化恒星的亮度。
+
+option.END_PLANET_CYCLE=行星轨道周期
+option.END_PLANET_CYCLE.comment=行星绕黑洞完成一次轨道运行所需的时间（分钟）。
+suffix.END_PLANET_CYCLE=分钟
+
+option.END_ACCRETION_DISC_ANGLE=吸积盘角度
+option.END_ACCRETION_DISC_ANGLE.comment=黑洞周围吸积盘的视角。
+suffix.END_ACCRETION_DISC_ANGLE=°
+
+option.END_BLACKHOLE_QUALITY=黑洞质量
+option.END_BLACKHOLE_QUALITY.comment=黑洞和吸积盘的渲染质量。0=低（更快），1=高。
+value.END_BLACKHOLE_QUALITY.0=低
+value.END_BLACKHOLE_QUALITY.1=高
+
+option.END_MANUAL_PLANET_CYCLE=手动行星位置
+option.END_MANUAL_PLANET_CYCLE.comment=手动覆盖行星位置（度数）。-1 为自动动画。
+suffix.END_MANUAL_PLANET_CYCLE=°
+
 # Clouds
 option.CLOUDS=云
 option.CLOUD_TAAU_ENABLED=时域升采样

@@ -79,7 +79,7 @@ void main() {
 
 	mat2x3 volFogData = mat2x3(vec3(0.0), vec3(1.0));
 
-	#ifdef VOLUMETRIC_FOG
+	#if defined VOLUMETRIC_FOG && !defined WORLD_THE_END
 		if (isEyeInWater == 0) {
 			volFogData = RaymarchAtmosphericFog(worldPos, dither, screenPos.z > 1.0 - EPS);
 		}

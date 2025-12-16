@@ -49,6 +49,10 @@ uniform sampler2D cloudOriginTex;
 #include "/lib/atmosphere/Bruneton08.glsl"
 #include "/lib/atmosphere/Celestial.glsl"
 
+#ifdef WORLD_THE_END
+	#include "/lib/atmosphere/EndSky.glsl"
+#endif
+
 #ifdef CLOUD_SHADOWS
 	#include "/lib/atmosphere/clouds/Shadows.glsl"
 #endif
@@ -103,23 +107,29 @@ void main() {
 	sceneOut = vec3(0.0);
 
 	if (screenPos.z > 1.0 - EPS + float(materialID)) {
-		vec3 transmittance;
-		sceneOut = GetSkyRadiance(worldDir, worldSunVector, transmittance) * SKY_SPECTRAL_RADIANCE_TO_LUMINANCE;
+		#ifdef WORLD_THE_END
+			// End dimension sky - black hole, planet, and stars
+			sceneOut = RenderEndSky(worldDir, dither);
+		#else
+			// Overworld/Nether sky - atmospheric scattering
+			vec3 transmittance;
+			sceneOut = GetSkyRadiance(worldDir, worldSunVector, transmittance) * SKY_SPECTRAL_RADIANCE_TO_LUMINANCE;
 
-		if (dot(transmittance, vec3(1.0)) > EPS) {
-			vec3 celestial = RenderSun(worldDir, worldSunVector);
-			vec3 vanillaMoon = albedo;
+			if (dot(transmittance, vec3(1.0)) > EPS) {
+				vec3 celestial = RenderSun(worldDir, worldSunVector);
+				vec3 vanillaMoon = albedo;
 
-			#ifdef GALAXY
-				celestial += mix(RenderGalaxy(worldDir), vanillaMoon, step(0.06, vanillaMoon.g));
-			#else
-				celestial += mix(RenderStars(worldDir), vanillaMoon, step(0.06, vanillaMoon.g));
-			#endif
+				#ifdef GALAXY
+					celestial += mix(RenderGalaxy(worldDir), vanillaMoon, step(0.06, vanillaMoon.g));
+				#else
+					celestial += mix(RenderStars(worldDir), vanillaMoon, step(0.06, vanillaMoon.g));
+				#endif
 
-			sceneOut += celestial * transmittance;
-		}
+				sceneOut += celestial * transmittance;
+			}
+		#endif
 
-		#ifdef CLOUDS
+		#if defined CLOUDS && !defined WORLD_THE_END
 			#ifdef CLOUD_TAAU_ENABLED
 				vec4 cloudData = texture(cloudReconstructTex, screenCoord);
 			#else

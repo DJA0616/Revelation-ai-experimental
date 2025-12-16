@@ -79,6 +79,30 @@ option.RAINBOWS=Rainbows
 option.RAINBOWS_PRIMARY_INTENSITY=Primary Rainbow Intensity
 option.RAINBOWS_SECONDARY_INTENSITY=Secondary Rainbow Intensity
 
+# End Sky
+screen.EndSky=End Dimension Sky
+screen.EndSky.comment=Settings for The End dimension skybox featuring a black hole, accretion disc, orbiting planet, and stars.
+
+option.END_STARS_BRIGHTNESS=Stars Brightness
+option.END_STARS_BRIGHTNESS.comment=Brightness of the procedural stars in The End.
+
+option.END_PLANET_CYCLE=Planet Orbit Cycle
+option.END_PLANET_CYCLE.comment=Time in minutes for the planet to complete one orbit around the black hole.
+suffix.END_PLANET_CYCLE=min
+
+option.END_ACCRETION_DISC_ANGLE=Accretion Disc Angle
+option.END_ACCRETION_DISC_ANGLE.comment=Viewing angle of the accretion disc around the black hole.
+suffix.END_ACCRETION_DISC_ANGLE=°
+
+option.END_BLACKHOLE_QUALITY=Black Hole Quality
+option.END_BLACKHOLE_QUALITY.comment=Quality of the black hole and accretion disc rendering. 0=Low (faster), 1=High.
+value.END_BLACKHOLE_QUALITY.0=Low
+value.END_BLACKHOLE_QUALITY.1=High
+
+option.END_MANUAL_PLANET_CYCLE=Manual Planet Position
+option.END_MANUAL_PLANET_CYCLE.comment=Manually override planet position in degrees. -1 for automatic animation.
+suffix.END_MANUAL_PLANET_CYCLE=°
+
 # Clouds
 option.CLOUDS=Clouds
 option.CLOUD_TAAU_ENABLED=Temporal Upsampling
